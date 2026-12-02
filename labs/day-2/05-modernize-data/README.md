@@ -69,6 +69,13 @@ select @@version ;
 
 ## Challege 2 - Create the target Azure SQL Database
 
+> [Note] -------------------------------------------------------
+>
+>  * This challange needs to run on a machine that has access to your azure subscription. 
+> * From an Azure VM you may not be able to log into your own subscription or email so it is preferred that you do this on your own computer.
+> * Some of the commands given here use bash commands (like "read") , that you can run on WSL2 Linux or Mac or Azure cloud shell. 
+
+
 1. ### Launch cloud shell. 
 
 Run this from your command line - Windows Powershell or WSL2 command line, or Mac terminal. Alternately you can also launch cloud shell from the azure portal.
@@ -192,7 +199,7 @@ Run a "Migration readiness assessment". An html file will open in your browser o
 ![Assessment](./images/Challenge_2_assessment_full_report.png)
 
 
-## Challenge 4 — Create the required azure resources - DMS
+## Challenge 4 — Create Azure Data Migration Services (DMS) and Install Integration Runtime
 
 In this part of the lab you will create the necessary Azure resources to perform the migration. Deploy the resources in the same region that Azure SQL MI is deployed.  You will:
 
@@ -205,466 +212,179 @@ In this part of the lab you will create the necessary Azure resources to perform
 #### <u>Special Note:</u> 👉👉 The DMS needs to be in the same region and resource group as the target SQL DB
 
 
-#### 1. Resource provider for DMS
+#### 1. Registr for DMS resource provider
 
-We will register your subscription to use DMS if you have never created it.
+We will register your subscription to use DMS if you have never created it. From command line bash or azure cloud bash run
 
 ```bash
 az provider register --namespace Microsoft.DataMigration --wait
 ```
 Once registered, we can now create a dms service 
 
+#### 2. Create the DMS service
+
+
 ```bash
 read -r -p "Enter the name of the Data Migration Service you want to create: " dms
 az datamigration sql-service create -g "$rg" -n "$dms" --location "$loc"
+```
+
+After the DMS is created, get either of the two autentication keys.
+
+#### 3. Get a key for DMS  - save it
+
+>Note -> Remember to save it in as a note. You need it in the next challenge.
+
+```bash
+az datamigration sql-service list-auth-key -g "$rg" -n "$dms" --query authKey1 -o tsv
+```
+
+
+#### 4. Install Self-hosted Integration Runtime ( SHIR ) on the lab VM 
+
+To migrate a SQL server database to Azure SQLDB Hyperscale, you need to have 
+a process called <b>Integration Runtime</b>. This process will copy the data in tables over to azure. We will call it Self-hosted IR ( SHIR )
+
+👉 On your "on-premises" Lab VM, download SHIR from [here](https://www.microsoft.com/en-us/download/details.aspx?id=39717).
+
+Double-click the installer to start installation of SHIR
+
+![images](./images/IR_Install_1.png)
+
+Next, when the installer asks for location, accept the default location.
+
+![images](./images/IR_Install_2_location.png)
+
+When it says that IR setups is complete, at the next screen you will need the key you copied for your DMS Service. 
+
+![images](./images/IR_Install_3.png)
+
+When you click on the finish ☝️ button above, you will see a window pop up as shown below 👇. Copy the registration key for the DMS service here. This allows the DMS to connect to the Azur DMS service.
+
+![images](./images/IR_Install_4_registration.png)
+
+Once you register with the key, after a few seconds, the SHIR, with the VM name shown here as the node itself where you are installing this, as an SHIR node name. 
+
+It does not matter if you check the box next to remote control of the IR. 
+
+![images](./images/IR_Install_5_intitialization.png)
+
+Now that you connected the DMS to an SHIR that will hekp you copy data, confirm using azure cli that your SHIR is ready to go. In this query, the name of the lab vm will show as the result.
+
+```bash
+az datamigration sql-service   list-integration-runtime-metric  -g $rg --name $dms --query "nodes[0].nodeName" -o tsv
 ```
 
 ## Success criteria
 
 - Resource provider is registered for data migrations.
 - DMS is deployed in the same region and resource group as SQL MI.
+- SHIR is connected to your DMS service
+
 
 
 ## Challenge 4 — Offline Migration from on-premises SQL Server to SQL Managed Instance
 
-In this challenge you will perform database backups to the Azure Storage account provisioned earlier.  You will then use DMS to perform an *Online* migration. To perform an online migration, DMS restores the full and any differential backups before restoring and playing transaction logs to complete the migration. 
+In this challenge you will perform an offline data migration to Azure SQLDB service. 
+
+> Note -------------------
+>
+>You already created the "eshop" database earlier, here you will move the database objects there.
+> You will log into azure from your computer
 
 ### Student tasks
 
-#### 1. Install Self-hosted Integration Runtime ( SHIR ) on the lab VM <---HERE >
+
+### . Migrate the database online using DMS
+
+1. Navigate to the Azure portal to the DMS service created earlier.  Select "New Migration".
+
+![image](./images/DMS_1_Start_migration.png)
+
+2. On the next screen choose migration scenario carefully. From SQL Server to Azure SQLDB like this. Click "Select"
 
 
+![image](./images/DMS_2_Select_migration_scenario.png)
 
-### 2. Migrate the database online using DMS
+3. Here, under "source details", click no and enter source as Virtual Machine, and leave everything as as and choose a unique name for a Sqlserver.
 
-<b>2a.</b> Navigate to the Azure portal to the DMS service created earlier.  Select "New Migration".
+> Note: This sql server instance is only for tracking migration internally, you will not use it. In case you re-run this migration you create another sql server.
 
-![DMS_6](./images/DMS_6.png)
+![image](./images/DMS_3_source_details.png)
 
-<b>2b.</b> Next, choose the migration scenario - from Sql Server to Azure SQL MI.
-Choose <b>Blob</b> as backup location and <b>online</b> as backup mode.
+4. In the next page for "Connect to source SQL Server", enter the source SQL server name or IP address, and the username and passsword for sa user like this.
 
-![DMS_7](./images/DMS_7.png)
-
-<b>2c.</b> On the next page, configure details as shown. 
-
-> [!Note]
+>[Note] - Since this migration takes place using the SHIR you installed on the VM. you can enter the VM name here or its internal IP address. 
 > 
-> DMS needs to configure a SQL Instance `caldovalab05sql@lab.LabInstance.Id` to track progress of migration for restartability. 
-> 
-> What you are entering here is information for that tracking database - not  your source or target database. You need not manage this instance for this lab. 
-
-> [!Note]
-> 
-> - This tracking database can be in a different region also. 
-> - Furthermore, if for some reason you want to try the migration again, you would need to provide a new tracking SQL instance.
-
-
-![DMS_8](./images/DMS_8.png)
-
-<b>2d.</b> Select the Azure SQL managed Instance that already exists as a target.
-
-![DMS_9](./images/DMS_9.png)
-
-<b>2e.</b> Specify the location of the backup files in the Azure storage account as well as the target database name `eShop`. 
-
-![DMS_10](./images/DMS_10.png)
-
-<b>2f.</b> Start the migration. 
-
-![DMS_11](./images/DMS_11.png)
-
-<b>2g.</b> Follow the migration progress. Notice the migration details.
-
-![DMS_12](./images/DMS_12.png)
-
-<b>2e.</b> If all is well,  the full backups would have been restored.
-
-![DMS_13](./images/DMS_13.png)
-
-<b>2f.</b> The migration is not complete yet.  
-
-Since this is an online migration with minimal outage, the migration will move any incremental data that was added since the migration started. In this lab, you will add some data to source and use backup of transaction logs to move that new data across. 
-
-
-First, you will add some data on the source SQL server
-
-<b>2g.</b> Go to the source database and add a new row to a table. Use SSMS 22 to launch a query window and run the command. 
-
-You can enter a few more rows if you want.
-
-```sql
-INSERT INTO
- dbo.store 
-VALUES
- ( 'Test', 'Test', 'Test', 'Test' ) ;
-```
-
-<b>2h.</b> Next we need to backup the transaction logs to the storage account, in the same folder/location as the database backups.  Use SSMS to do this as well. Opt for *Transactions Logs* as the back up type.
-
-> [!NOTE]
+> SQL authentication is nornally used, but since SHIR is installed on the same vm, you can also use Windows authentication - username as VM\user and password as your VM password.
 >
-> Prefix the file name with the blob folder `eshop-@lab.LabInstance.Id` and "log_" so you can identify the file easily.
+> It may take upto a minute to connect.
 
-![DMS_15_2](./images/DMS_15_2.png)
+![image](./images/DMS_4_Migration_Connect_Source.png)
 
-<b>2i.</b> You can follow the progress of the log replay from the portal, same place as where the progress of the migration was being followed.
+6. In the next screen, choose the database that  you want to migrate - <b>eshop</b>
 
-> [!NOTE]
+7. Next, you will be at the "Connect to target Azure SQL Database" page. Choose your subscription where the on-premises SQL server resides, its resource group, servername. Your SQL Admin username should be already populated for the SQL server. Type the password you set earlier in challenge 2.
+
+![image](./images/DMS_5_Connect_to_Azure_Target.png)
+
+
+8. You already selected eshop as the source database. So in the next page, choose the target database - this is your <b>eshop</b> database that you created on the target server in challenge 2. 
+
+9. In the "Select database tables to migrate" page, make sure to check <u>"Select all tables"</u> and check the box next to <u>"Migrate missing schema" </u>
+
+>[Note] ----
 >
-> - When you take a backup of the source database, DMS may take a minute or two to see the backup.
+> This offline migration is not using a database backup ( ".bak" file ) stored in azure blob or some storage. 
 >
-> - Notice the order of restore operation of DMS - first full, then differential, then logs - in the same order that the backup was taken. 
-
-![DMS_17](./images/DMS_17.png)
-
-<b>2j.</b> Wait until all transaction logs have all been restored and no files are left ( as seen in azure storage ) to restore.
-
-***Perform the cutover. Wait for it to complete.***
-
-![DMS_122](./images/DMS_12.png)
+>Instead, it is using SHIR on your "on-premises" VM to migrate database objects, and data. Hence you specify the tables to copy.
+>
+> For more details on what the "Migrate missing schema" does, refer to the doc [page](https://learn.microsoft.com/en-us/data-migration/sql-server/database/database-migration-service#start-a-new-migration)
 
 
+![image](./images/DMS_6_Select_tables_to_migrate.png) 
 
-![DMS_18](./images/DMS_18.png)
+10. The database migration summary page confirms all the settings you entered in the DMS for migration.
 
-<b>2k.</b> Navigate to the Azure SQL Managed instance and confirm the database is there and in good state. Click on *Databases* in the left to list all databases on this managed instance.
+Once you start the migration, it takes you back to the overview page of DMS. 
 
-![DMS_19](./images/DMS_19.png)
+> [Note]
+>
+>The migration takes a few minutes and if it does not say completed after few minutes, hit the refresh button
 
-<b>2l.</b> Go back to SSMS 22.  Connect to the Azure SQL Managed Instance and eShop database using Entra. Explore the tables and make sure they are all there.  Confirm the row you added above is also present.
+11. Once them migration says succeeded as shown below, you can proceed to connect to the target database and verify tables, data.
+Launch SSMS tool to connect to the database eshop
 
-Run this following query to confirm the new row(s) you added
+![SSMS_Connecting_to_SQL_Server](./images/DMS_Post_Migration_SSMS_verification.png)
 
-```sql
-SELECT 
- *
-FROM
- dbo.store 
-WHERE 
- name like 'Test%' ;
-```
+Expand "eshop" database to see the tables that you got copied over.
+
+You can right click on any "dbo.Product" table and "select top 1000 tables" - there are only 509 rows.
 
 <b>Congratulations - you have migrated to Azure SQL.</b>
 
-Now let us create an entra-id user for the application to connect to it. The application identity is `caldova-lab04-runtime-@lab.LabInstance.Id]`.
+Now let us create an entra-id user for the application to connect to it. The application identity is `app_id`.
 
-Launch SSMS to connect to `eshop` database in SQL MI.  You will
+- Launch SSMS to connect to `master` database in SQLDB.  You will
 
 - Create a login in the master database. 
+
+```sql
+CREATE LOGIN [app_id@microsoft.com] FROM EXTERNAL PROVIDER;
+```
+ 
+- Next launch SSMS to connect to `eshop` databse
+
 - In eshop database create  a user from that login
 - Give that user read and write access to the eshop database
 
-
 ```sql
-USE [master];
-
-CREATE LOGIN [caldova-lab04-runtime-@lab.LabInstance.Id] FROM EXTERNAL PROVIDER;
-
+CREATE USER [app_id@microsoft.com]
+    FROM LOGIN [app_id@microsoft.com];
  
-USE [eshop];
-
-CREATE USER [caldova-lab04-runtime-@lab.LabInstance.Id]
-    FROM LOGIN [caldova-lab04-runtime-@lab.LabInstance.Id];
-
- 
-ALTER ROLE db_datareader ADD MEMBER [caldova-lab04-runtime-@lab.LabInstance.Id];
-ALTER ROLE db_datawriter ADD MEMBER [caldova-lab04-runtime-@lab.LabInstance.Id];
-
-```
-
-## Challenge 5 - Perform online migration using CLI (Optional)
-
-If you completed challenges 1- 4 in under 2.5 hours, you can proceed with challenge 5.  Otherwise click on *Next* in the set of instructions and move on to the apps portion of day 2.  You can always navigate back to this page and complete challenge 5 if you have time.
-
-### VM SQL Server to Azure SQL Managed Instance with Azure DMS Via CLI 
-
-### Objective
-
-Migrate on-premises SQL Server databases to Azure SQL Managed Instance using Azure CLI and Azure Database Migration Service (DMS). The flow includes assessment, remediation, provisioning, data migration, cutover, and post-migration validation.
-
-#### End-to-End Flow
-
-```text
-Compatibility assessment
-        |
-Remediate blockers and reassess
-        |
-Prepare storage and backups
-        |
-Create Azure Database Migration Service
-        |
-Start online migration
-        |
-Monitor backup restoration
-        |
-Cut over applications
-        |
-Validate
-```
-
-For simplicity, the exercise will use the same Database Migration Service (DMS) and the same storage account 
-and backups as the previous exercise.
-
-The challenge uses Azure CLI from PowerShell. The <b>az datamigration</b> command group is an Azure CLI extension and requires Azure CLI 2.75.0 or later.
-
-### 1. The Migration Mode
-
-| Mode | Behavior | Downtime |
-|---|---|---|
-| Online | DMS restores a full backup and continually restores transaction-log backups. An explicit cutover completes the migration. | Usually limited to final cutover |
-
-Use online migration when the source database must remain available while data is copied.
-
-### 2. Prerequisites
-
-Before starting:
-
-1. Locate the Azure SQL Managed Instance already provisioned in your lab environment's subscription.
-3. Establish connectivity by using SSMS 22 installed on the lab VM's desktop, use the Entra with Password account.
-
-![SSMS22](./images/ssms_22.png).
-
-
-### 3. Install and Configure Azure CLI
-
-```powershell
-az version
-az upgrade
-
-az extension add --name datamigration --upgrade
-
-az login
-
-az provider register --namespace Microsoft.DataMigration
-
-az provider show `
-    --namespace Microsoft.DataMigration `
-    --query registrationState `
-    --output tsv
-```
-
-The expected provider registration state is <b>Registered</b>.
-
-### 4. Run the Migration Assessment
-
-The assessment runs locally and does not require a DMS resource.
-
-<b>4a.</b> Using SSMS 22, connect to the *master* database in a query window and create a sysadmin user.
-Avoid using special characters in the user and password in these exercises as to not spend time escaping characters
-in the commands that need to run from command line.  Use this account to perform the assessment.
-
-```sql
-USE [master]
-GO
--- Step 1: Create a SQL Server Login
-CREATE LOGIN [AdminUser]
-WITH PASSWORD = '<put a password of your choosing here>';
-
--- Step 2: Add the Login to the Sysadmin Role
-ALTER SERVER ROLE [sysadmin]
-ADD MEMBER [AdminUser];
-GO
-```
-
-<b>4b.</b> Connectivity to the SQL server will use SQL Server authentication. 
-
- The *AdminUser* account created above will be used.  
-
-Run the cmdlet below to start an assessment. 
-
-- The command below assumes your source IP address, correct it if needed.
-- Put your password that you chose below within the double quote "" below. 
-
-#### SQL Server Authentication
-
-```powershell
-$AssessmentFolder = $HOME
-
-$AssessmentConnection = "Data Source=192.168.1.100;Initial Catalog=master;Integrated Security=False;User Id=AdminUser;Password=<put password here>"
-
-az datamigration get-assessment `
-    --connection-string $AssessmentConnection `
-    --output-folder $AssessmentFolder `
-    --overwrite
-```
-
-![cli_assess](./images/cli_assessment.png)
-
-<b>4c.</b> Review the resulting HTML or JSON for:
-
-- Server-level assessment issues
-- Database-level assessment issues
-- TargetReadinesses.AzureSqlManagedInstance
-- Warnings and errors
-- DatabaseRestoreFails
-- Impacted objects
-- Recommended remediation
-
-![cli_report](./images/cli_report.png)
-
-<b>4d.</b> Pay particular attention to unsupported features, cross-database dependencies, CLR, linked servers, SQL Agent dependencies, Windows authentication dependencies, file layouts, database sizes, and encryption.
-
-<b>4e.</b> Resolve blocking issues and rerun the assessment. Retain the before-and-after reports as migration evidence.
-
-## 5. Collect Performance Data and Obtain SKU Recommendations (optional)
-
-The extension provides these commands:
-
-```powershell
-az datamigration performance-data-collection --help
-az datamigration get-sku-recommendation --help
-```
-
-Collect performance data during normal operations, peak business hours, batch windows, reporting periods, and maintenance activity.  
-There is no load placed on the database for this lab hence nothing meaningful will be produced.
-
-Use the results to select:
-
-- General Purpose or Business Critical
-- vCore count
-- Storage capacity and performance tier
-- Zone redundancy
-
-Include enough headroom for workload growth and operational spikes.
-
-
-## 6. Perform an Online Migration using Azure CLI
-These are the overall steps of an online migration using DMS from Azure CLI.
-
-1. Take a full backup.
-2. Take a differential backup.
-2. Upload it to the migration Blob container at the *root*.
-3. Continue taking transaction-log backups.
-4. Upload each log backup in sequence.
-5. Do not break the transaction-log chain.
-6. During cutover, stop writes and take a final tail-log backup.
-
-#### Backups
-
-Unlike backing up the database files into a folder in an Azure Storage Account BLOB container  when running DMS from the portal, running DMS from the CLI requires that the backup files reside in the root of the container.  Copy the existing backups from the earlier exercise to the root of the BLOB container. Optionally, create new full, differential and transaction log backups and place them at the root of the container.  Either will work.
-
-![cli_backups](./images/cli_backups.png)
- 
-## 7. Start an Online Migration
-
-Get the environment information.  Fill in all information for the variables according to your environment. Start the migration.
-
-```powershell
-$StorageAccount = "caldovalab05st@lab.LabInstance.Id"
-$StorageResourceGroup = az storage account list --query "[?name=='$StorageAccount'].resourceGroup | [0]" --output tsv
-$MiResourceGroup = "rg-caldova-lab04-secondary-@lab.LabInstance.Id"
-$ManagedInstance = "caldovalab04mi@lab.LabInstance.Id" 
-$MigrationResourceGroup = az resource list --name "caldova-lab05-sqlmig-@lab.LabInstance.Id" --resource-type "Microsoft.DataMigration/sqlMigrationServices" --query "[0].resourceGroup" --output tsv
-$MigrationService = "caldova-lab05-sqlmig-@lab.LabInstance.Id"
-
-$StorageAccountId = az storage account show `
-    --resource-group $StorageResourceGroup `
-    --name $StorageAccount `
-    --query id `
-    --output tsv
-
-$ContainerName = az storage container list `
-    --account-name  $StorageAccount `
-    --auth-mode login `
-    --query "[].name" `
-    --output tsv
-
-$ManagedInstanceId = az sql mi show `
-    --resource-group $MiResourceGroup `
-    --name $ManagedInstance `
-    --query id `
-    --output tsv
-
-$ManagedInstanceLocation = az sql mi show `
-    --resource-group $MiResourceGroup `
-    --name $ManagedInstance `
-    --query location `
-    --output tsv
-
-$MigrationServiceId = az datamigration sql-service show `
-    --resource-group $MigrationResourceGroup `
-    --sql-migration-service-name $MigrationService `
-    --query id `
-    --output tsv
-
-$StorageAccountKey = az storage account keys list `
-    --resource-group $StorageResourceGroup `
-    --account-name $StorageAccount `
-    --query "[0].value" -o tsv
-
-$SourceLoc = @{
-    AzureBlob = @{
-        storageAccountResourceId = $StorageAccountId
-        accountKey = $StorageAccountKey
-        blobContainerName = $ContainerName
-    }
-} | ConvertTo-Json -Depth 10 -Compress
-
-
-$SourceLocation = $SourceLoc.Replace('"', '\"')
-
-$SourceDatabase = "eShop"
-$TargetDatabase = "eShopCLI"
-
-az datamigration sql-managed-instance create `
-    --managed-instance-name $ManagedInstance `
-    --resource-group $MiResourceGroup `
-    --target-db-name $TargetDatabase `
-    --scope $ManagedInstanceId `
-    --migration-service $MigrationServiceId `
-    --source-database-name $SourceDatabase `
-    --source-location $SourceLocation
-```
-### 8. Monitor the Migration
-
-The same information retrieved from the CLI can also be viewed in the portal.
-
-```powershell
-az datamigration sql-managed-instance show `
-    --managed-instance-name $ManagedInstance `
-    --resource-group $MigrationResourceGroup `
-    --target-db-name $TargetDatabase `
-    --expand MigrationStatusDetails
-```
-### 9. Cutover
-
-During the controlled change window, these are the typical steps:
-
-1. Stop application writes.
-2. Disable jobs and integrations that write to the source.
-3. Drain application connections.
-4. Take a tail-log backup.
-5. Upload the tail-log backup.
-6. Wait for DMS to restore it.
-7. Record final validation values.
-8. Initiate cutover.
-
-Once all 3 backups have been restored, perform the cutover.
-
-Get the migration operation ID:
-
-```powershell
-$MigrationOperationId = az datamigration sql-managed-instance show `
-    --managed-instance-name $ManagedInstance `
-    --resource-group  $MiResourceGroup `
-    --target-db-name $TargetDatabase `
-    --expand MigrationStatusDetails `
-    --query "properties.migrationOperationId" `
-    --output tsv
-```
-
-Perform the cutover:
-
-```powershell
-az datamigration sql-managed-instance cutover `
-    --managed-instance-name $ManagedInstance `
-    --resource-group  $MiResourceGroup `
-    --target-db-name $TargetDatabase `
-    --migration-operation-id $MigrationOperationId
+ALTER ROLE db_datareader ADD MEMBER [app_id@microsoft.com];
+ALTER ROLE db_datawriter ADD MEMBER [app_id@microsoft.com];
 ```
 
 
-### 10. Post-Migration Validation
 
-Use SSMS 22 to connect to the eShopCLI database.  Explore the migrated objects.
