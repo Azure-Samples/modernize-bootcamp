@@ -6,7 +6,7 @@ This repository is the hands-on learning environment for **Modernize with Confid
 
 The bootcamp goes beyond moving existing servers to the cloud. Attendees learn how AI-assisted tools, architectural judgment, and Azure services can work together to assess an application estate, identify practical modernization opportunities, and shape a phased path from legacy infrastructure toward secure, resilient, and manageable cloud platforms.
 
-The repository deliberately contains legacy .NET Framework applications and a SQL Server data tier. This legacy architecture is the starting point for a realistic modernization opportunity. The Caldova business scenario provides context for the exercises, while the **Caldova Retail** applications in this repository provide the working code and data assets used in the labs.
+The labs use legacy .NET Framework applications and a SQL Server data tier. This legacy architecture is the starting point for a realistic modernization opportunity. The Caldova business scenario provides context for the exercises, while the [**Caldova Retail** repository](https://github.com/Azure-Samples/caldova-retail) provides the application source used in the labs.
 
 ## ![Audience](assets/icons/audience.svg) Who This Is For
 
@@ -44,19 +44,18 @@ The emphasis is not on finding a single "correct" Azure service. It is on develo
 
 ## ![Repository contents](assets/icons/repository.svg) Repository Contents
 
-This repository is the starting state for the hands-on exercises. Its intentionally dated project structures, dependencies, authentication patterns, configuration, and hosting assumptions provide material for assessment and modernization.
+This repository contains the guides and supporting resources for the hands-on exercises. The application in the [Caldova Retail repository](https://github.com/Azure-Samples/caldova-retail) provides intentionally dated project structures, dependencies, authentication patterns, configuration, and hosting assumptions for assessment and modernization.
 
 | Path | Contents |
 | --- | --- |
-| [`src/`](src/) | Legacy application source code used throughout the modernization exercises |
 | [`labs/`](labs/) | Step-by-step bootcamp modules, from setup and assessment through Azure deployment |
 | [`docs/`](docs/) | Shared reference material the labs assume, including [GitHub Copilot essentials](docs/copilot-essentials.md) and [demo logins](docs/logins.md) |
 | [`data/`](data/) | Data assets used by the applications and data modernization exercises |
 | [`infra/`](infra/) | Infrastructure and deployment resources |
 | [`assets/`](assets/) | Images and visual assets used by the repository documentation |
 
-The application source is organized under [`src/app-modernization/`](src/app-modernization/):
+The application source is maintained in the separate [Caldova Retail repository](https://github.com/Azure-Samples/caldova-retail):
 
 | Lab application | Starting technology | Role in the bootcamp | Setup |
 | --- | --- | --- | --- |
-| Storefront | ASP.NET MVC 5 on .NET Framework 4.8 with Entity Framework 6 and SQL Server | Customer-facing web and data modernization | [Storefront README](src/app-modernization/caldova-retail-web-app/README.md) |
+| Storefront | ASP.NET MVC 5 on .NET Framework 4.8 with Entity Framework 6 and SQL Server | Customer-facing web and data modernization | [Caldova Retail](https://github.com/Azure-Samples/caldova-retail) |
