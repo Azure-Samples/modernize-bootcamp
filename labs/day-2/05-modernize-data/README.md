@@ -3,12 +3,8 @@
 > [!NOTE] This lab requires additional Azure resources to be deployed.   
 >
 > - Azure Database Migration Service
+> - Azure SQL Database (Hyperscale)
 >
-> 
-> They must follow a certain naming convention.  All resources you create must end with i.e. have a suffix @lab.LabInstance.Id.  Failing to do so, will block you from creating those Azure resources.
->
-> - DMS: `caldova-lab05-sqlmig-@lab.LabInstance.Id`
-> 
 > <b>All resources created for this lab must be deployed in the same region and resource group where Azure SQLDB Hyperscale is provisioned.</b> 
 >
 
@@ -32,7 +28,9 @@ Students will learn to:
 * Learn about different types of backups and migration techniques.
 * Run an assessment of the source SQL Server database, analyze the report.
 * Create Azure Data Migration Service (DMS)
-* Run DMS online migration to SQL MI and verify migration. 
+* Run DMS offline migration to SQL Database and verify migration. 
+
+---
 
 ## Challenge 1 — Validate the source database
 
@@ -67,6 +65,8 @@ select @@version ;
 * A physical backup (.bak) by contrast is page-by-page physical copy of files. Along with transaction log backups, a physical backup can be used to restore database with minimal data loss - as you will do in this lab later.
 * You can explain recovery model and different types of backups.
 
+---
+
 ## Challege 2 - Create the target Azure SQL Database
 
 > [Note] -------------------------------------------------------
@@ -100,6 +100,7 @@ eid=`az ad signed-in-user show --query id -o tsv`
 ```
 
 We need to know the resource group and the location where you want your Azure SQL logical server to be created.
+
 
 ```bash
 read -r -p "Enter resource group: " rg
@@ -176,7 +177,7 @@ Verify connecting to the SQL server using the password. Launch SSMS but connect 
 
 ![SSMS_Connecting_to_SQL_Server](./images/SSMS_Connect_Azure_SQLDB_PW.png)
 
-
+---
 ## Challenge 3 — Pre-migration assessment of the source database 
 
 
@@ -198,6 +199,7 @@ Run a "Migration readiness assessment". An html file will open in your browser o
 
 ![Assessment](./images/Challenge_2_assessment_full_report.png)
 
+---
 
 ## Challenge 4 — Create Azure Data Migration Services (DMS) and Install Integration Runtime
 
@@ -281,9 +283,9 @@ az datamigration sql-service   list-integration-runtime-metric  -g $rg --name $d
 - DMS is deployed in the same region and resource group as SQL MI.
 - SHIR is connected to your DMS service
 
+---
 
-
-## Challenge 4 — Offline Migration from on-premises SQL Server to SQL Managed Instance
+## Challenge 5 — Offline Migration from on-premises SQL Server to SQL Managed Instance
 
 In this challenge you will perform an offline data migration to Azure SQLDB service. 
 
