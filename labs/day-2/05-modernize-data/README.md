@@ -105,12 +105,12 @@ We need to know the resource group and the location where you want your Azure SQ
 ```bash
 read -r -p "Enter resource group: " rg
 read -r -p "Enter azure region: " loc
-read -r -p "Enter a unique name for Logical SQL Server: " servername
+read -r -p "Enter a unique name for Logical SQL Server: " sqlservername
 ```
 Now we can create the server
 
 ```bash
-az sql server create -g "$rg" -n $servername --location "$loc" \
+az sql server create -g "$rg" -n $sqlservername --location "$loc" \
   --minimal-tls-version "1.2" --enable-public-network true \
   --enable-ad-only-auth --external-admin-principal-type User \
   --external-admin-name "$email" --external-admin-sid "$eid" \
@@ -121,7 +121,7 @@ If you are running these commands from your command shell as opposed to azure cl
 
 ```bash
 my_public_ip=`curl -4 -fs  https://ifconfig.me`
-az sql server firewall-rule create -g "$rg" -s "$servername" -n "allow_on_prem"  --start-ip-address "$my_public_ip" --end-ip-address "$my_public_ip"
+az sql server firewall-rule create -g "$rg" -s "$sqlservername" -n "allow_on_prem"  --start-ip-address "$my_public_ip" --end-ip-address "$my_public_ip"
 ```
 Now you can connect to the SQL server using any client tool like SSMS. SSMS is Microsoft’s SQL Server Management Studio, a 64-bit graphical tool for managing, developing, and administering SQL Server and Azure databases. The app icon looks like this:
 
@@ -140,7 +140,7 @@ You will notice that there is only a single database - "master" listed there.
 Now we will use more CLI commands, first we will create a serverless, 2 vcore Gen5 sql database called "shop" in that sqlserer in hyperscale tier.
 
 ```bash
-az sql db create -g "$rg" -s "$servername" -n "eshop" \
+az sql db create -g "$rg" -s "$sqlservername" -n "eshop" \
   --edition Hyperscale --compute-model Serverless --family Gen5 --capacity 2
 ```
 We can connect, create database - all fine. However, in order to migrate our on-premises database to azure, we will use an azure service called DMS - Data Migration Service.
@@ -150,13 +150,13 @@ DMS cannot use aad-only authentication. It requires SQL authentication. We need 
 But also, we need to disable "aad-only" authentication - so SQL login can work.
 
 ```bash
-az sql server ad-only-auth disable -g "$rg" -n "$servername" -o none
+az sql server ad-only-auth disable -g "$rg" -n "$sqlservername" -o none
 ```
 
 Finally, we should retrieve the SQL login. Azure automatically created it when the service was created.
 
 ```bash
-sqladmin=`az sql server show -g "$rg" -n "$servername" --query administratorLogin -o tsv`
+sqladmin=`az sql server show -g "$rg" -n "$sqlservername" --query administratorLogin -o tsv`
 echo "Your SQL admin user is: " $sqladmin
 ```
 
@@ -170,7 +170,7 @@ echo
 We are ready to set the password now as shown below.
 
 ```bash
-az sql server update -g "$rg" -n "$servername" --admin-password "$sqlpw" -o none
+az sql server update -g "$rg" -n "$sqlservername" --admin-password "$sqlpw" -o none
 ```
 
 Verify connecting to the SQL server using the password. Launch SSMS but connect using the "SQL Server Authentication" Method as shown here.
@@ -326,7 +326,7 @@ In this challenge you will perform an offline data migration to Azure SQLDB serv
 
 6. In the next screen, choose the database that  you want to migrate - <b>eshop</b>
 
-7. Next, you will be at the "Connect to target Azure SQL Database" page. Choose your subscription where the on-premises SQL server resides, its resource group, servername. Your SQL Admin username should be already populated for the SQL server. Type the password you set earlier in challenge 2.
+7. Next, you will be at the "Connect to target Azure SQL Database" page. Choose your subscription where the on-premises SQL server resides, its resource group, sqlservername. Your SQL Admin username should be already populated for the SQL server. Type the password you set earlier in challenge 2.
 
 ![image](./images/DMS_5_Connect_to_Azure_Target.png)
 

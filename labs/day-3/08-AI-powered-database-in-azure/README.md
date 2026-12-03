@@ -1,52 +1,37 @@
 # 🧠 Lab 08: AI-Powered Database in Azure
 
-Now that the database is migrated to Azure, let us use the power of AI for some easy applications out of the database. In this exercise, you will connect Azure AI to the SQL Managed Instance and create an advertisement for one of the product using AI.
+Now that the database is migrated to Azure, let us use the power of AI for some easy applications out of the database. In this exercise, you will connect Azure AI to SQLDB and create an advertisement for one of the product using AI.
 
 ## Lab architecture
 
-![Lab architecture showing SQL MI calling the Azure Foundry Responses API using managed identity, with a Foundry project and model deployment](./images/lab8-architecture.svg)
+![Lab architecture showing SQLDB calling the Azure Foundry Responses API using managed identity, with a Foundry project and model deployment](./images/lab8-architecture.svg)
 
-SQL MI reads product data, builds a JSON prompt, and calls the Foundry resource's model endpoint using `sys.sp_invoke_external_rest_endpoint` and a managed-identity database-scoped credential. The JSON response is parsed into advertisement text and returned to SSMS. The Foundry project organizes assets; it is not in the direct SQL request path.
+SQLDB reads product data, builds a JSON prompt, and calls the Foundry resource's model endpoint using `sys.sp_invoke_external_rest_endpoint` and a managed-identity database-scoped credential. The JSON response is parsed into advertisement text and returned to SSMS. The Foundry project organizes assets; it is not in the direct SQL request path.
 
 > [!NOTE] This lab requires additional Azure resources to be deployed.   
 > - Azure Foundry resource
 > - Foundry project
 > - Model deployment
 >
-> They must follow a certain naming convention. All resources you create must end with i.e. have a suffix @lab.LabInstance.Id. Failing to do so, will block you from creating those Azure resources.
 > 
-> - Azure Foundry resource: `caldova-lab08-ai-@lab.LabInstance.Id`
-> - Foundry project: `caldova-lab08-proj-@lab.LabInstance.Id`
-> - Model deployment: `gpt-5-mini-@lab.LabInstance.Id`
 
-## Connect Azure SQL Managed Instance to Microsoft Foundry
+## Connect Azure SQL Database to Microsoft Foundry
 
-This guide discovers an existing Azure SQL Managed Instance and connects it to a model deployed in Microsoft Foundry (formerly Azure AI Foundry). The SQL managed instance uses its existing system-assigned managed identity, so no API key is stored in SQL.
+This guide discovers an existing Azure SQL database and connects it to a model deployed in Microsoft Foundry (formerly Azure AI Foundry). The SQL database uses a system-assigned managed identity, so no API key is stored in SQL
 
-All Azure control-plane commands use Azure CLI. Run them from PowerShell. The database configuration and model call are T-SQL because Azure CLI doesn't execute queries inside Azure SQL Managed Instance.
+All Azure control-plane commands use Azure CLI. Run them from PowerShell or Bash. The database configuration and model call are T-SQL because Azure CLI doesn't execute queries inside SQLDB.
 
 
-## 1. Add an NSG rule to connect to SQL MI. Connect to the SQL Managed Instance and find the product 
+## 1. Connect to your Azure SQL database 
 
-Log on to Azure portal using your credentials. 
+> [Note] 
+>
 
-Select the secondary resource group - rg-caldova-lab04-secondary. 
+ You can browse for your Azure SQL database and using SSMS connect to it. You did it in the earlier, challenge 5.
 
-Find out the NSG in it.
+![Picture](../../day-2/05-modernize-data/images/SSMS_Connect_Azure_SQLDB_PW.png)
 
-Add an inbound rule for port 3342. F
-
- ![NSG1](../../day-2/05-modernize-data/images/NSG1.png)
-
-
-Launch SSMS and connect to the SQL Managed instance using entra ID and password.
-
- You can browse for Azure SQL MI as shown here.
-Remember to use the public endpoint on port 3342 and use Entra with password option.
-
-![Picture](../08-AI-powered-database-in-azure/images/SSMS_easier_connect_SQL_MI.png)
-
-Now lookup a particular product. In this lab, we have named the database **eshop_ai**, it has the same data that you migrated in the migration lab.
+Now lookup a particular product in the database **eshop**, say product_id 9
 
 ```sql
 select * from dbo.Product where ID = 9 ;
@@ -58,126 +43,157 @@ You will come back to this at the end of this lab. Now we need to create some AI
 You can also view the product image at the on-premises <b>*application* </b> <a href="https://app01/Home/Product/9">Camping Tent - eShopLite</a>  that is still running on-premises in this lab. 
 
 
+## 2. Discover the SQL Database and set the lab values
 
-## 2. Discover the SQL managed instance and set the lab values
-
-In this lab, we will use the same resource group that hosts SQL MI
-to host a Foundry resource.
+In this lab, we will use the same resource group that hosts SQL Database to host a Foundry resource.
 
 Also we will use the same location and the same respurce group.
 
-First launch powershell and then log into azure.
+First launch powershell or from commandline bash and then log into azure.
 
-```powershell
+```command
 az login
 ```
 
-Once logged in it automatically sets your subscription.
+Next, set to your proper subscription if not already set to your subscription Id.
 
-Next we will deploy AI resources in the "secondary" usegroup. 
-
-
-```powershell
-$resourceGroup="rg-caldova-lab04-secondary"
-
+```command
+ az account set -s <subscription_id>
 ```
 
-Get the SQL managed instance and its identity from that resource group. This guide expects the resource group to contain exactly one SQL managed instance:
+Once logged in it automatically sets your subscription. 
 
-```powershell
-$managedInstanceDetails = @(
-    az sql mi list `
-        -g $resourceGroup `
-        --query "[].{SQLMI:name, IdentityType:identity.type, ManagedIdentity:identity.principalId}" `
-        --output json |
-        ConvertFrom-Json
-)
-$managedInstance = $managedInstanceDetails[0].SQLMI
-$managedInstanceDetails | Format-Table -AutoSize
+Next we will deploy AI resources in the same resourcegroup but you can specify a different one if you want.
 
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+read -r -p "Enter resource group: " rg
 ```
 
-Our first attempt is to deploy a Foundry resource in the same region as the managed instance. 
+</details>
 
-But given that there are far more regions that support SQL MI than Foundry, we may want to choose a different region.
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
-$location = az sql mi show `
-    -g $resourceGroup `
-    -n $managedInstance `
-    --query location `
-    --output tsv
-$location
-
+$rg = Read-Host "Enter resource group"
 ```
+
+</details>
+
+</td>
+</tr>
+</table>
+
+
+Find out the name of the SQL server in your resource group. This example below assumes you have only one SQL server in your resource group.
+
+If you have more than one, change 0 to 1, 2 etc as needed.
+
+>Note
+>
+> We also try to keep the AI foundry resource in the same region as your SQL Database if possible. 
+>
+> In some regions, it may not be possible.
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+sqlservername=` az sql server list -g $rg -o json --query "[1].name" -o tsv`
+location=`az sql server list -g $rg -o json --query "[0].location" -o tsv`
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
+
+```powershell
+$sqlservername = az sql server list -g $rg -o json --query "[1].name" -o tsv
+$location = az sql server list -g $rg -o json --query "[0].location" -o tsv
+```
+
+</details>
+
+</td>
+</tr>
+</table>
+
+Our first attempt is to deploy a Foundry resource in the same region as SQLDB.
+
+But given that there are far more regions that support SQLDB than Foundry, we may want to choose a different region.
 
 
 ## Important corrections and assumptions
 
-- All Foundry and OpenAI resources created by this guide use the same resource group as the SQL managed instance.
-- `sp_invoke_external_rest_endpoint` requires the SQL Managed Instance **SQL Server 2025** version or **Always-up-to-date** update policy. 
-- The SQL managed identity needs the **Cognitive Services OpenAI User** role on the Foundry resource.
+- All Foundry and OpenAI resources created by this guide use the same resource group as SQLDB.
+- The SQL server managed identity needs the **Cognitive Services OpenAI User** role on the Foundry resource.
 - The credential name must match the request URL's scheme and fully qualified domain name.
-- This lab assumes that the Foundry public data endpoint is enabled and that the SQL managed instance subnet can reach `*.openai.azure.com` over outbound HTTPS port 443. 
+- This lab assumes that the Foundry public data endpoint is enabled and that SQLDB can reach `*.openai.azure.com` over outbound HTTPS port 443.
 
-## 3. Upgrade SQL MI ( `only if needed` )
-
-First inspect the current database version to see if we need an upgrade:
-
-```powershell
-az sql mi show `
-    -g $resourceGroup `
-    -n $managedInstance `
-    --query databaseFormat `
-    --output tsv
-
-```
-
-- If the result is `SQLServer2025` or `AlwaysUpToDate`, don't run the update command.
-Go to Step 4 instead.
-- If the result is `SQLServer2022`, run the following command.
-
-> **Important:** Moving from SQL Server 2022 to SQL Server 2025 permanently upgrades the internal database format. If this managed instance participates in a failover group, its partner must use a compatible update policy. Confirm backup, restore, and Managed Instance link requirements before continuing.
-
-```powershell
-az sql mi update `
-    -g $resourceGroup `
-    -n $managedInstance `
-    --database-format SqlServer2025 `
-    --gpv2 true `
-    --yes `
-    --output table
-
-```
-
-The update is a *long-running* operation. After it finishes, verify the result:
-
-```powershell
-az sql mi show `
-    -g $resourceGroup `
-    -n $managedInstance `
-    --query "{State:state, DatabaseFormat:databaseFormat}" `
-    --output table
-
-```
-
-Don't continue until the state is ready and `DatabaseFormat` is `SQLServer2025` or `AlwaysUpToDate`.
 
 ## 4. Register the Foundry resource provider and check model availability
 
 Before we can create any resources, we need to register for it our current subscription
 
-
-```powershell
-az provider register `
-    --namespace Microsoft.CognitiveServices
+```command
+az provider register --namespace Microsoft.CognitiveServices
 ```
 
-*It may take a minute or so to get it registered. 
+* It may take a minute or so to get it registered. 
 
 Wait until the provider state is `Registered`.*
 
+Run the following command. Click the triangle next to Bash or PowerShell to expand either or both sections independently.
 
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+while true; do
+    if ! registrationState=$(az provider show \
+        --namespace Microsoft.CognitiveServices \
+        --query registrationState \
+        --output tsv); then
+        printf '%s\n' "Failed to retrieve the Microsoft.CognitiveServices provider registration state." >&2
+        exit 1
+    fi
+    printf '%s Provider registration state: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$registrationState"
+    if [ "$registrationState" = "Registered" ]; then
+        break
+    fi
+    sleep 30
+done
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 do {
@@ -194,29 +210,58 @@ do {
     }
 } until ($registrationState -eq "Registered")
 ```
+
+</details>
+
+</td>
+</tr>
+</table>
+
+
 #### Now that we can create an AI service in azure, we can deploy an AI service using a model
 
 Not every model is available in every region. This block tries `gpt-5-mini`, `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4o`, and `gpt-4.1`, in that order, and stops at the first model with a supported pay-as-you-go SKU. 
 
-As of this writing, there are `13 regions` where your SQL MI can be hosted, but no Foundry resource.
+As of this writing, there are `13 regions` where your SQLDB can be hosted, but no Foundry resource.
 
-If your SQL MI location is one of the regions listed below, use `eastus2` as the Foundry location.
+If your SQLDB location is one of the regions listed below, use `eastus2` as the Foundry location.
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+foundrylocation=$(printf '%s' "$location" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')
+case "$foundrylocation" in
+    chilecentral | mexicocentral | eastasia | \
+    centralindia | australiasoutheast | australiacentral | \
+    indonesiacentral | malaysiawest | newzealandnorth | \
+    austriaeast | belgiumcentral | israelcentral | \
+    qatarcentral)
+        foundrylocation="eastus2" ;;
+esac
+
+printf '%s\n' "$foundrylocation"
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 $foundrylocation = $location.Trim().ToLowerInvariant()
 if ($foundrylocation -in @(
-    "chilecentral",
-    "mexicocentral",
-    "eastasia",
-    "centralindia",
-    "australiasoutheast",
-    "australiacentral",
-    "indonesiacentral",
-    "malaysiawest",
-    "newzealandnorth",
-    "austriaeast",
-    "belgiumcentral",
-    "israelcentral",
+    "chilecentral", "mexicocentral", "eastasia",
+    "centralindia", "australiasoutheast", "australiacentral",
+    "indonesiacentral", "malaysiawest", "newzealandnorth",
+    "austriaeast", "belgiumcentral", "israelcentral",
     "qatarcentral"
 )) {
     $foundrylocation = "eastus2"
@@ -224,6 +269,12 @@ if ($foundrylocation -in @(
 
 $foundrylocation
 ```
+
+</details>
+
+</td>
+</tr>
+</table>
 
 Now we have finalized the `foundry location`.
 
@@ -235,6 +286,103 @@ We need to figure out a few more things
 - Model Version
 
 ***Note*** Regional availability does not guarantee that your subscription has sufficient deployment quota.
+
+The Bash model-selection block requires `jq` in addition to Azure CLI. Use the same shell session for the remaining steps so the selected values remain available.
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+if ! command -v jq >/dev/null 2>&1; then
+    printf '%s\n' "Install jq before running this block." >&2
+    exit 1
+fi
+foundrylocation=$(printf '%s' "$foundrylocation" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr '[:upper:]' '[:lower:]')
+modelCandidates=("gpt-5-mini" "gpt-4o-mini" "gpt-4.1-mini" "gpt-4o" "gpt-4.1" "gpt-5.4-mini")
+# Standard deployment options: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability?pivots=standard
+skuCandidates='["GlobalStandard", "DataZoneStandard", "Standard"]'
+modelName=""
+modelVersion=""
+modelFormat=""
+modelSkuName=""
+modelCapacity=""
+if ! modelJson=$(az cognitiveservices model list \
+    --location "$foundrylocation" \
+    --query "[?model.format=='OpenAI'].{Name:model.name, Version:model.version, Format:model.format, SKUs:model.skus}" \
+    --output json \
+    --only-show-errors); then
+    printf "Failed to retrieve the model catalog for location '%s'.\n" "$foundrylocation" >&2
+    exit 1
+fi
+for candidateName in "${modelCandidates[@]}"; do
+    if ! candidateOptions=$(jq -r \
+        --arg name "$candidateName" \
+        --argjson skus "$skuCandidates" '
+        sort_by(.Version) | reverse | .[] |
+        select(.Name == $name) as $model |
+        $skus[] as $skuName |
+        ([$model.SKUs[]? | select(.name == $skuName)][0]) as $sku |
+        select($sku != null) |
+        $sku.capacity as $capacity |
+        (if (($capacity.allowedValues // []) | length) > 0 then
+            ([$capacity.allowedValues[] | select(. > 0)] | min)
+         elif ($capacity.minimum // 0) > 0 then $capacity.minimum
+         elif ($capacity.default // 0) > 0 then $capacity.default
+         else null end) as $selectedCapacity |
+        [$model.Version, $model.Format, $skuName,
+         ($selectedCapacity // "null"), ($capacity.maximum // "null")] |
+        @tsv
+    ' <<< "$modelJson"); then
+        printf '%s\n' "Failed to process the model catalog." >&2
+        exit 1
+    fi
+    while IFS=$'\t' read -r candidateVersion candidateFormat candidateSku capacity maximum; do
+        [ -n "$candidateVersion" ] || continue
+        if [ "$capacity" = "null" ] || [ "$capacity" -le 0 ]; then
+            printf "Skipping '%s' version '%s' SKU '%s': no positive allowed, minimum, or default capacity was advertised.\n" \
+                "$candidateName" "$candidateVersion" "$candidateSku" >&2
+            continue
+        fi
+        if [ "$maximum" != "null" ] && [ "$capacity" -gt "$maximum" ]; then
+            printf "Skipping '%s' version '%s' SKU '%s': advertised capacity exceeds the maximum.\n" \
+                "$candidateName" "$candidateVersion" "$candidateSku" >&2
+            continue
+        fi
+        modelName="$candidateName"
+        modelVersion="$candidateVersion"
+        modelFormat="$candidateFormat"
+        modelSkuName="$candidateSku"
+        modelCapacity="$capacity"
+        break
+    done <<< "$candidateOptions"
+    [ -z "$modelName" ] || break
+    printf "No supported deployment found for '%s' in '%s'; trying the next model.\n" "$candidateName" "$foundrylocation"
+done
+if [ -z "$modelName" ]; then
+    printf "None of the candidate models has a supported deployment in '%s'. Change foundrylocation to another Azure region and rerun this code block before continuing.\n" "$foundrylocation" >&2
+    exit 1
+fi
+printf 'Regional catalog selection succeeded:\n  Location: %s\n  Model:    %s\n  Version:  %s\n  Format:   %s\n  Deployment SKU: %s\n  Capacity: %s\n' \
+    "$foundrylocation" "$modelName" "$modelVersion" "$modelFormat" "$modelSkuName" "$modelCapacity"
+printf '%s\n' "Catalog availability does not guarantee deployment: subscription quota, model access, and service capacity must also permit it."
+if [ "$modelSkuName" = "GlobalStandard" ]; then
+    printf "GlobalStandard inference can run in other Azure regions, even though the resource is in '%s'.\n" "$foundrylocation"
+elif [ "$modelSkuName" = "DataZoneStandard" ]; then
+    printf "DataZoneStandard inference stays within the deployment's data zone, not necessarily '%s'.\n" "$foundrylocation"
+fi
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 $foundrylocation = $foundrylocation.Trim().ToLowerInvariant()
@@ -309,28 +457,91 @@ if ($modelSkuName -eq "GlobalStandard") {
 
 ```
 
+</details>
+
+</td>
+</tr>
+</table>
+
 #### At this point, we have enough data to proceed creating the foundry resource.
 
-## 5. Create the Foundry resource and project in the MI resource group
+## 5. Create the Foundry resource and project in the SQLDB resource group
 
-First, set the deployment name using the selected model:
+First, set the deployment name using the selected model. Deployment names only need to be unique within each Foundry resource, so no participant-specific suffix is needed:
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+modelDeployment="$modelName"
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
-$modelDeployment = "$modelName-@lab.LabInstance.Id"
+$modelDeployment = $modelName
 
 ```
+
+</details>
+
+</td>
+</tr>
+</table>
 
 
 Create a Foundry resource of kind `AIServices`. 
 
-The custom domain supplies the `caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com` endpoint used later.
+The custom domain supplies the `caldova-lab08-ai-<sqlservername>.openai.azure.com` endpoint used later. In the SQL examples below, replace `<sqlservername>` with the value of `$sqlservername` obtained earlier; SSMS does not expand shell variables.
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+# Must be globally unique. Use lowercase letters, numbers, and hyphens. 
+# We are adding your sqlservername here to make it unique
+
+foundryResource="caldova-lab08-ai-$sqlservername"
+az cognitiveservices account create \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --kind AIServices \
+    --sku S0 \
+    --location "$foundrylocation" \
+    --custom-domain "$foundryResource" \
+    --assign-identity \
+    --allow-project-management true \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 # Must be globally unique. Use lowercase letters, numbers, and hyphens.
-$foundryResource = "caldova-lab08-ai-@lab.LabInstance.Id"
+$foundryResource = "caldova-lab08-ai-$sqlservername"
 az cognitiveservices account create `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --kind AIServices `
     --sku S0 `
     --location $foundrylocation `
@@ -341,18 +552,53 @@ az cognitiveservices account create `
 
 ```
 
-If creation fails because `$foundryResource` or its custom domain is already in use, run the prompt again, enter a different globally unique name, and rerun the `az cognitiveservices account create` command:
+</details>
 
-Verify the foundry resource created:
+</td>
+</tr>
+</table>
+
+If creation fails because `$foundryResource` or its custom domain is already in use, set a different globally unique name and rerun the `az cognitiveservices account create` command.
+
+Verify the foundry resource was created:
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az cognitiveservices account show \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --query "{Name:name, Kind:kind, Location:location, ProvisioningState:properties.provisioningState, CustomDomain:properties.customSubDomainName, PublicNetworkAccess:properties.publicNetworkAccess}" \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 az cognitiveservices account show `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --query "{Name:name, Kind:kind, Location:location, ProvisioningState:properties.provisioningState, CustomDomain:properties.customSubDomainName, PublicNetworkAccess:properties.publicNetworkAccess}" `
     --output table
 
 ```
+
+</details>
+
+</td>
+</tr>
+</table>
 
 The expected provisioning state is `Succeeded`. This lab also expects `PublicNetworkAccess` to be `Enabled`.
 
@@ -360,38 +606,128 @@ The next step is to create a Foundry project under the Foundry resource.
 
 You will use the project to run an AI query later.
 
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+# The project name doesn't need to be globally unique; it must only be unique within this Foundry resource.
+foundryProject="caldova-lab08-proj-$sqlservername"
+az cognitiveservices account project create \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --project-name "$foundryProject" \
+    --location "$foundrylocation" \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
+
 ```powershell
 # The project name doesn't need to be globally unique; it must only be unique within this Foundry resource.
-$foundryProject = "caldova-lab08-proj-@lab.LabInstance.Id" 
+$foundryProject = "caldova-lab08-proj-$sqlservername"
 az cognitiveservices account project create `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --project-name $foundryProject `
     --location $foundrylocation `
     --output table
 
 ```
 
+</details>
+
+</td>
+</tr>
+</table>
+
 Verify the project creation and list its endpoints:
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az cognitiveservices account project show \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --project-name "$foundryProject" \
+    --query "{Project:name, ProvisioningState:properties.provisioningState, Endpoints:properties.endpoints}" \
+    --output json
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 az cognitiveservices account project show `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --project-name $foundryProject `
     --query "{Project:name, ProvisioningState:properties.provisioningState, Endpoints:properties.endpoints}" `
     --output json
 
 ```
 
+</details>
+
+</td>
+</tr>
+</table>
+
 Use the value named `AI Foundry API` when a later Foundry project workflow asks for the project endpoint. The project organizes Foundry assets, but the SQL call in this guide goes directly to the resource's OpenAI-compatible model endpoint.
 
 ## 6. Deploy the model
 
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az cognitiveservices account deployment create \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --deployment-name "$modelDeployment" \
+    --model-name "$modelName" \
+    --model-version "$modelVersion" \
+    --model-format "$modelFormat" \
+    --sku-name "$modelSkuName" \
+    --sku-capacity "$modelCapacity" \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
+
 ```powershell
 az cognitiveservices account deployment create `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --deployment-name $modelDeployment `
     --model-name $modelName `
     --model-version $modelVersion `
@@ -401,46 +737,144 @@ az cognitiveservices account deployment create `
     --output table
 ```
 
+</details>
+
+</td>
+</tr>
+</table>
+
 Verify that the deployment is ready:
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az cognitiveservices account deployment show \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --deployment-name "$modelDeployment" \
+    --query "{Deployment:name, ProvisioningState:properties.provisioningState, Model:properties.model.name, Version:properties.model.version, Format:properties.model.format}" \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 az cognitiveservices account deployment show `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --deployment-name $modelDeployment `
     --query "{Deployment:name, ProvisioningState:properties.provisioningState, Model:properties.model.name, Version:properties.model.version, Format:properties.model.format}" `
     --output table
 ```
 
+</details>
+
+</td>
+</tr>
+</table>
+
 Don't continue until `ProvisioningState` is `Succeeded`.
 
-## 7. Grant the SQL MI identity permission to invoke the model
+## 7. Grant the SQLDB identity permission to invoke the model
 
-Our SQL MI needs to have permission to invoke the AI model.
+Our SQL server needst to have permission to invoke OpenAI model.
 
-First we find the current SQL MI principal ID. 
+First we need to assign a managed identity to your SQL server
+
+And store that identity in a local variable
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az sql server update -g "$rg" -n "$sqlservername" --assign_identity -o none
+sqlserverPrincipalId=$(az sql server show \
+    -g bootcamp \
+    -n bootcamp-cus \
+    --query identity.principalId \
+    --output tsv)
+
+printf '%s\n' "$sqlserverPrincipalId"
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
-$miPrincipalId = az sql mi show `
-    -g $resourceGroup `
-    -n $managedInstance `
+ az sql server update -g $rg -n $sqlservername --assign_identity -o none
+ $sqlserverPrincipalId = az sql server show `
+    -g bootcamp `
+    -n bootcamp-cus `
     --query identity.principalId `
     --output tsv
-az sql mi show `
-    -g $resourceGroup `
-    -n $managedInstance `
-    --query "{IdentityType:identity.type, ManagedIdentity:identity.principalId}" `
-    --output table
+
+$sqlserverPrincipalId
 ```
+
+
+</details>
+
+</td>
+</tr>
+</table>
 
 Next, find the full URI for the foundry resource and the Id for OpenAI role.
 
-Such that we can grant the role to SQL MI in the "context" of the Foundry resource. 
+Such that we can grant the role to SQLDB in the "context" of the Foundry resource.
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+foundryResourceId=$(az cognitiveservices account show \
+    -n "$foundryResource" \
+    -g "$rg" \
+    --query id \
+    --output tsv)
+openAiUserRoleId=$(az role definition list \
+    -n "Cognitive Services OpenAI User" \
+    --query "[0].name" \
+    --output tsv)
+printf 'Foundry resource ID: %s\n' "$foundryResourceId"
+printf 'OpenAI user role ID: %s\n' "$openAiUserRoleId"
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 $foundryResourceId = az cognitiveservices account show `
     -n $foundryResource `
-    -g $resourceGroup `
+    -g $rg `
     --query id `
     --output tsv
 $openAiUserRoleId = az role definition list `
@@ -450,28 +884,94 @@ $openAiUserRoleId = az role definition list `
 Write-Host "Foundry resource ID: $foundryResourceId"
 Write-Host "OpenAI user role ID: $openAiUserRoleId"
 ```
-Grant role **Cognitive Services OpenAI User** at the Foundry resource scope to the SQL MI:
+
+</details>
+
+</td>
+</tr>
+</table>
+
+Grant role **Cognitive Services OpenAI User** at the Foundry resource scope to SQLDB:
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az role assignment create \
+    --assignee-object-id "$sqlserverPrincipalId" \
+    --assignee-principal-type ServicePrincipal \
+    --role "$openAiUserRoleId" \
+    --scope "$foundryResourceId" \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 az role assignment create `
-    --assignee-object-id $miPrincipalId `
+    --assignee-object-id $sqlserverPrincipalId `
     --assignee-principal-type ServicePrincipal `
     --role $openAiUserRoleId `
     --scope $foundryResourceId `
     --output table
 ```
 
-The preceding `az role definition list` command populates `$openAiUserRoleId`. If Azure CLI reports `argument --role: expected one argument`, rerun that lookup command in the current PowerShell session before creating the assignment.
+</details>
+
+</td>
+</tr>
+</table>
+
+The preceding `az role definition list` command populates `$openAiUserRoleId`. If Azure CLI reports `argument --role: expected one argument`, rerun that lookup command in the current Bash or PowerShell session before creating the assignment.
 
 Verify the assignment was created successfully:
+
+<table>
+<tr>
+<td valign="top" width="50%">
+
+<details>
+<summary>Bash</summary>
+
+```bash
+az role assignment list \
+    --scope "$foundryResourceId" \
+    --include-inherited \
+    --query "[?principalId=='$sqlserverPrincipalId' && roleDefinitionName=='Cognitive Services OpenAI User'].{Role:roleDefinitionName, PrincipalId:principalId, Scope:scope}" \
+    --output table
+```
+
+</details>
+
+</td>
+<td valign="top" width="50%">
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
 az role assignment list `
     --scope $foundryResourceId `
     --include-inherited `
-    --query "[?principalId=='$miPrincipalId' && roleDefinitionName=='Cognitive Services OpenAI User'].{Role:roleDefinitionName, PrincipalId:principalId, Scope:scope}" `
+    --query "[?principalId=='$sqlserverPrincipalId' && roleDefinitionName=='Cognitive Services OpenAI User'].{Role:roleDefinitionName, PrincipalId:principalId, Scope:scope}" `
     --output table
 ```
+
+</details>
+
+</td>
+</tr>
+</table>
 
 Azure role assignments can take several minutes to propagate.
 
@@ -479,74 +979,29 @@ At this point we are done with creating AI services and setting access control.
 
 Next we will finish up this lab running commands on the SQL using SSMS. 
 
-## 8. Enable external REST calls on SQL MI
-
-Connect to the SQL managed instance in SSMS using an administrator login.
-
-SQL Server 2025 provides `sys.sp_invoke_external_rest_endpoint`, a stored procedure for calling external HTTPS REST endpoints from T-SQL. The command below enables this capability at the instance level by setting `external rest endpoint enabled` to `1` and applying the change with `RECONFIGURE WITH OVERRIDE`. The final command checks the configuration.
-
-
- ![SSMS](../../day-2/05-modernize-data/images/ssms_22.png)
-
-
-```sql
-USE [master];
-
-EXEC sys.sp_configure 'external rest endpoint enabled', 1;
-RECONFIGURE WITH OVERRIDE;
-
-EXEC sys.sp_configure 'external rest endpoint enabled';
-```
-
-The final result should show `run_value` equal to `1`.
 
 ## 9. Create the database master key and scoped credential
 
 
-Enabling REST calls does not grant access to the Foundry resource. This section configures a database-scoped credential so SQL MI can authenticate using its managed identity and the role assignment created earlier.
+Enabling REST calls does not grant access to the Foundry resource. This section configures a database-scoped credential so SQLDB can authenticate using its managed identity and the role assignment created earlier.
 
 Connect to the database `eshop`.
 
-Replace the  `database master` password with a unique 16-128 character secret (this lab requires at least 16 characters; SQL Server's default minimum is 8) containing characters from at least three of these four categories: uppercase letters, lowercase letters, base-10 digits, and nonalphanumeric symbols.
+Replace the  `database master` with your strong password. SQL Server's default minimum is 8 characters from at least three of these four categories: uppercase letters, lowercase letters, base-10 digits, and nonalphanumeric symbols.
 
 ```sql
 USE [eshop];
 
-IF NOT EXISTS
-(
-    SELECT 1
-    FROM sys.symmetric_keys
-    WHERE [name] = N'##MS_DatabaseMasterKey##'
-)
-BEGIN
-    CREATE MASTER KEY ENCRYPTION BY PASSWORD =
-        '<strong-unique-database-master-key-password>';
-END;
+ CREATE MASTER KEY ENCRYPTION BY PASSWORD = '<strong-unique-password>';
 
-IF EXISTS
-(
-    SELECT 1
-    FROM sys.database_scoped_credentials
-    WHERE [name] = N'https://caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com'
-)
-BEGIN
-    ALTER DATABASE SCOPED CREDENTIAL
-        [https://caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com]
+ CREATE DATABASE SCOPED CREDENTIAL
+        [https://caldova-lab08-ai-<sqlservername>.openai.azure.com]
     WITH
         IDENTITY = 'Managed Identity',
         SECRET = '{"resourceid":"https://ai.azure.com"}';
-END
-ELSE
-BEGIN
-    CREATE DATABASE SCOPED CREDENTIAL
-        [https://caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com]
-    WITH
-        IDENTITY = 'Managed Identity',
-        SECRET = '{"resourceid":"https://ai.azure.com"}';
-END;
 ```
 
-The `SECRET` value above isn't an API key. It tells SQL MI which audience to request when it obtains a Microsoft Entra token for its managed identity.
+The `SECRET` value above isn't an API key. It tells SQLDB which audience to request when it obtains a Microsoft Entra token for its managed identity.
 
 ## 10. Final Query - Invoke the Foundry Responses API from T-SQL Generate Advertisement for a product
 
@@ -555,12 +1010,12 @@ The `SECRET` value above isn't an API key. It tells SQL MI which audience to req
 This query reads the name and description of product `9` from `dbo.Product`, builds an advertisement prompt, and calls the Foundry Responses API directly from T-SQL:
 
 - `JSON_OBJECT` builds the JSON request payload containing the model deployment name, prompt, and output-token limit. It handles JSON formatting and escaping rather than requiring manually constructed JSON strings.
-- `sys.sp_invoke_external_rest_endpoint` sends the payload in an HTTPS `POST` request. Its `@credential` parameter references the database-scoped credential created in step 9, allowing SQL MI to authenticate with its managed identity instead of an API key.
+- `sys.sp_invoke_external_rest_endpoint` sends the payload in an HTTPS `POST` request. Its `@credential` parameter references the database-scoped credential created in step 9, allowing SQLDB to authenticate with its managed identity instead of an API key.
 - SQL's built-in JSON support also processes the response: `OPENJSON` reads the nested output and content arrays under `$.result`, and `CROSS APPLY` expands each message's content to find the `output_text` value returned as `AdCopy`. This example stores JSON in `nvarchar(max)` variables; it does not require the native `json` data type.
 
 The query checks for a missing product, a failed REST call, and missing advertisement text before returning the result.
 
-Set the SQL `@modelDeployment` value below to the PowerShell `$modelDeployment` value from step 5. The example uses `gpt-5-mini`; replace it with the selected model name if a fallback was chosen.
+Set the SQL `@modelDeployment` value below to the Bash or PowerShell `$modelDeployment` value from step 5. The example uses `gpt-5-mini`; replace it with the selected model name if a fallback was chosen.
 
 ```sql
 USE [eshop];
@@ -571,7 +1026,7 @@ DECLARE @response nvarchar(max);
 DECLARE @returnCode int;
 DECLARE @adCopySource nvarchar(max);
 DECLARE @modelDeployment nvarchar(128) =
-    N'gpt-5-mini-@lab.LabInstance.Id';
+    N'gpt-5-mini';
 
 SELECT @adCopySource =
     CONCAT([Name], N': ', [Description])
@@ -597,10 +1052,10 @@ DECLARE @payload nvarchar(max) =
 
 EXEC @returnCode = sys.sp_invoke_external_rest_endpoint
     @url =
-        N'https://caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com/openai/v1/responses',
+        N'https://caldova-lab08-ai-<sqlservername>.openai.azure.com/openai/v1/responses',
     @method = N'POST',
     @credential =
-        [https://caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com],
+        [https://caldova-lab08-ai-<sqlservername>.openai.azure.com],
     @payload = @payload,
     @timeout = 120,
     @retry_count = 2,
@@ -663,23 +1118,10 @@ Your ad campaign text can be different from this example below.
 
 Imagine your next weekend escape: the smell of pine, the sound of a crackling fire, and a shelter that feels like a home away from home. The Camping Tent is built for those moments—the effortless, protective, comfortable centerpiece of every camping trip. Whether you’re chasing sunrises on a mountain ridge or settling in for a starry night by the lake, this tent makes every outdoor stay easy, cozy, and memorable.  Designed for simple setup, the intuitive pole system and color-coded seams mean you’ll be pitched and ready in minutes—less time wrestling with gear, more time exploring. Crafted from durable, water-resistant fabric and a robust rainfly, the tent keeps you dry when weather turns, while taped seams and a reinforced floor protect against damp ground and unexpected showers. Strong, flexible poles and secure guy lines give solid stability in breezy conditions so you can sleep soundly even when the wind picks up.  Inside, thoughtful details turn practicality into comfort. The roomy interior fits sleeping pads or an air mattress with room for gear, and multiple mesh windows and vents promote airflow to reduce condensation and keep the air fresh. Interior storage pockets and gear lofts organize flashlights, phones, and small essentials so everything stays within reach. A wide, zippered door makes entry easy and doubles as an awning for a shaded doorway.  Lightweight and compact when packed, this tent travels easily in the included carry bag—ideal for car campers and backpackers alike. Built to last from rugged materials and dependable hardware, it’s a tent you’ll reach for season after season.  From spontaneous weekend trips to planned backcountry adventures, the Camping Tent is designed to enhance every outdoor experience: quick to set up, solid in storms, comfortable at night, and easy to carry. Make your next camping trip the best one yet—bring a tent that’s as ready for the wild as you are. Ready to go? Pack up adventure and step into the great outdoors with confidence.
 
-## Troubleshooting
-
-| Symptom | Check |
-| --- | --- |
-| `sp_invoke_external_rest_endpoint` isn't available | Confirm the MI update completed and `databaseFormat` is `SQLServer2025` or `AlwaysUpToDate`. |
-| `401 Unauthorized` | Confirm the credential uses `{"resourceid":"https://ai.azure.com"}` exactly and allow time for RBAC propagation. |
-| `403 Forbidden` | Confirm the SQL MI principal ID has **Cognitive Services OpenAI User** on the Foundry resource itself. |
-| `404` or model not found | Use the deployment name, not the model name, in the payload's `model` property. |
-| Credential URL mismatch | Confirm the credential is named exactly `https://caldova-lab08-ai-@lab.LabInstance.Id.openai.azure.com` and the request uses the same host. |
-| Connection or DNS failure | Confirm outbound HTTPS 443 from the MI subnet to `*.openai.azure.com`, including NSG, route table, firewall, and DNS configuration. |
-| `Product ID 9 was not found` | Use an existing product ID or load the expected sample data. |
-| Empty `ModelResponse` with a successful call | Inspect `FullResponse`; the response shape might differ for the selected model or API behavior. |
-| Throttling or quota errors | Check the deployment SKU, capacity, regional quota, and the response's retry information. |
 
 ## References
 
-- [SQL MI update policy](https://learn.microsoft.com/azure/azure-sql/managed-instance/update-policy)
+- [SQLDB overview](https://learn.microsoft.com/azure/azure-sql/database/sql-database-paas-overview)
 - [`sp_invoke_external_rest_endpoint`](https://learn.microsoft.com/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql)
 - [Set up Microsoft Foundry resources with Azure CLI](https://learn.microsoft.com/azure/foundry/tutorials/quickstart-create-foundry-resources)
 - [Deploy Foundry models with Azure CLI](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/create-model-deployments)

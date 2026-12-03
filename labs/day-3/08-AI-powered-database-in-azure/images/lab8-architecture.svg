@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-labelledby="title description">
   <title id="title">Lab 08: AI-powered database architecture</title>
-  <desc id="description">SSMS runs T-SQL on Azure SQL Managed Instance. SQL reads product data, builds a JSON prompt, and invokes the Azure Foundry resource Responses API over HTTPS using a database-scoped managed identity credential. The deployed model returns JSON that SQL parses into advertisement text. A Foundry project organizes assets but is not in the SQL request path. Microsoft Entra ID supplies authentication, and the SQL identity has the Cognitive Services OpenAI User role at the Foundry resource scope.</desc>
+  <desc id="description">SSMS runs T-SQL on Azure SQL Database. SQL reads product data, builds a JSON prompt, and invokes the Azure Foundry resource Responses API over HTTPS using a database-scoped managed identity credential. The deployed model returns JSON that SQL parses into advertisement text. A Foundry project organizes assets but is not in the SQL request path. Microsoft Entra ID supplies authentication, and the SQL identity has the Cognitive Services OpenAI User role at the Foundry resource scope.</desc>
   <defs>
     <marker id="blueArrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
       <path d="M0 0 L10 5 L0 10 Z" fill="#0078d4"/>
@@ -43,7 +43,7 @@
   <text x="127" y="550" text-anchor="middle" class="small">Public endpoint: port 3342</text>
 
   <rect x="290" y="175" width="380" height="490" rx="14" fill="#eef7ff" stroke="#0078d4" stroke-width="2"/>
-  <text x="310" y="214" class="heading">Azure SQL Managed Instance</text>
+  <text x="310" y="214" class="heading">Azure SQL Database</text>
   <text x="310" y="241" class="small">SQL Server 2025 or Always-up-to-date</text>
   <rect x="310" y="260" width="340" height="76" rx="9" fill="#ffffff" stroke="#b7d8f4"/>
   <text x="328" y="288" class="label">Product data: dbo.Product</text>
