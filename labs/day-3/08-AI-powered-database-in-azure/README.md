@@ -65,7 +65,7 @@ Once logged in it automatically sets your subscription.
 
 Next we will deploy AI resources in the same resourcegroup but you can specify a different one if you want.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -105,7 +105,7 @@ If you have more than one, change 0 to 1, 2 etc as needed.
 >
 > In some regions, it may not be possible.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -163,7 +163,7 @@ Wait until the provider state is `Registered`.*
 
 Run the following command. Click the triangle next to Bash or PowerShell to expand either or both sections independently.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -226,7 +226,7 @@ As of this writing, there are `13 regions` where your SQLDB can be hosted, but n
 
 If your SQLDB location is one of the regions listed below, use `eastus2` as the Foundry location.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -289,7 +289,7 @@ We need to figure out a few more things
 
 The Bash model-selection block requires `jq` in addition to Azure CLI. Use the same shell session for the remaining steps so the selected values remain available.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -469,7 +469,7 @@ if ($modelSkuName -eq "GlobalStandard") {
 
 First, set the deployment name using the selected model. Deployment names only need to be unique within each Foundry resource, so no participant-specific suffix is needed:
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -504,7 +504,7 @@ Create a Foundry resource of kind `AIServices`.
 
 The custom domain supplies the `caldova-lab08-ai-<sqlservername>.openai.azure.com` endpoint used later. In the SQL examples below, replace `<sqlservername>` with the value of `$sqlservername` obtained earlier; SSMS does not expand shell variables.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -562,7 +562,7 @@ If creation fails because `$foundryResource` or its custom domain is already in 
 
 Verify the foundry resource was created:
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -606,7 +606,7 @@ The next step is to create a Foundry project under the Foundry resource.
 
 You will use the project to run an AI query later.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -652,7 +652,7 @@ az cognitiveservices account project create `
 
 Verify the project creation and list its endpoints:
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -696,7 +696,7 @@ Use the value named `AI Foundry API` when a later Foundry project workflow asks 
 
 ## 6. Deploy the model
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -745,7 +745,7 @@ az cognitiveservices account deployment create `
 
 Verify that the deployment is ready:
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -794,7 +794,7 @@ First we need to assign a managed identity to your SQL server
 
 And store that identity in a local variable
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -842,7 +842,7 @@ Next, find the full URI for the foundry resource and the Id for OpenAI role.
 
 Such that we can grant the role to SQLDB in the "context" of the Foundry resource.
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -893,7 +893,7 @@ Write-Host "OpenAI user role ID: $openAiUserRoleId"
 
 Grant role **Cognitive Services OpenAI User** at the Foundry resource scope to SQLDB:
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
@@ -936,7 +936,7 @@ The preceding `az role definition list` command populates `$openAiUserRoleId`. I
 
 Verify the assignment was created successfully:
 
-<table>
+<table width="100%">
 <tr>
 <td valign="top" width="50%">
 
