@@ -113,7 +113,7 @@ If you have more than one, change 0 to 1, 2 etc as needed.
 <summary>Bash</summary>
 
 ```bash
-sqlservername=` az sql server list -g $rg -o json --query "[1].name" -o tsv`
+sqlservername=` az sql server list -g $rg -o json --query "[0].name" -o tsv`
 location=`az sql server list -g $rg -o json --query "[0].location" -o tsv`
 ```
 
@@ -126,7 +126,7 @@ location=`az sql server list -g $rg -o json --query "[0].location" -o tsv`
 <summary>PowerShell</summary>
 
 ```powershell
-$sqlservername = az sql server list -g $rg -o json --query "[1].name" -o tsv
+$sqlservername = az sql server list -g $rg -o json --query "[0].name" -o tsv
 $location = az sql server list -g $rg -o json --query "[0].location" -o tsv
 ```
 
@@ -804,8 +804,8 @@ And store that identity in a local variable
 ```bash
 az sql server update -g "$rg" -n "$sqlservername" --assign_identity -o none
 sqlserverPrincipalId=$(az sql server show \
-    -g bootcamp \
-    -n bootcamp-cus \
+    -g $rg \
+    -n $sqlservername \
     --query identity.principalId \
     --output tsv)
 
@@ -823,8 +823,8 @@ printf '%s\n' "$sqlserverPrincipalId"
 ```powershell
  az sql server update -g $rg -n $sqlservername --assign_identity -o none
  $sqlserverPrincipalId = az sql server show `
-    -g bootcamp `
-    -n bootcamp-cus `
+    -g rg `
+    -n $sqlservername `
     --query identity.principalId `
     --output tsv
 
