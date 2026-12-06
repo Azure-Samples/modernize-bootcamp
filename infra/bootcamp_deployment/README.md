@@ -12,6 +12,100 @@ The parent `azd up` also deploys the nested Single-VM source environment by
 default, including its legacy application build and database import.
 Modernized application image build and release remain separate concerns.
 
+## Quickstart: deploy with AZD
+
+Most non-secret settings are supplied automatically; you normally only need a
+**fresh environment name and your Azure subscription ID**. Existing environment
+overrides are preserved. The defaults deploy both the Azure target and the
+Single-VM source environment, including the legacy website and database import.
+Optional target VMs and Bastion stay disabled.
+
+> [!IMPORTANT]
+> **Before you start:** complete the [prerequisites](#prerequisites), including
+> Azure Developer CLI **1.37.3+**, and review the
+> [compatibility and cost warning](#compatibility-and-cost-warning).
+> These resources incur charges. The default SQL-server and source-resource-group
+> temporary policy exclusions require **administrator approval before deployment**;
+> defaults do not grant that approval. Review the
+> [defaults and reusable website packages](#defaults-and-reusable-website-packages)
+> and [SQL provisioning exception](#temporary-provisioning-exception).
+
+### 1. Sign in and select a fresh environment
+
+Run in PowerShell from a clone of this repository. Use the **nested deployment
+project**, not the repository-root AZD project. Replace the subscription
+placeholder and choose a new environment name if `lab04` already exists.
+
+```powershell
+Set-Location (Join-Path (git rev-parse --show-toplevel) 'infra\bootcamp_deployment')
+az login
+azd auth login
+azd env new lab04
+azd env set AZURE_SUBSCRIPTION_ID '<subscription-id>'
+az account set --subscription '<subscription-id>'
+```
+
+### 2. Review locations, VM capacity and your network
+
+> [!IMPORTANT]
+> **Deployment locations:** target primary, secondary and application resources
+> default to **`centralus`**. The source VM has a separate default of **`westus2`**.
+> Choose regions with the required service availability and quota **before your
+> first deployment**. Setting `AZURE_LOCATION` alone does not relocate resources:
+> it controls deployment metadata; use the `LAB04_*_LOCATION` settings below.
+> Changing settings later is not a supported shortcut for moving existing resources.
+
+Keep the defaults when suitable. To override target locations, set all three
+explicitly before deploying; replace `<target-region>` with an Azure region name.
+
+```powershell
+azd env set LAB04_PRIMARY_LOCATION '<target-region>'
+azd env set LAB04_SECONDARY_LOCATION '<target-region>'
+azd env set LAB04_APPLICATION_LOCATION '<target-region>'
+```
+
+> [!WARNING]
+> **VM capacity is regional and subscription-specific.** The enabled source VM
+> defaults to **`Standard_D4s_v5` in `westus2`**. If the selected region cannot
+> allocate it, check regional VM-family quota and choose an available, compatible
+> size or source region. The region must offer the **SQL Server 2016 SP3 Developer**
+> image, and the size must support it. **Quota does not guarantee allocation
+> capacity.** Optional target VMs use a different setting, `LAB04_VM_SIZE`
+> (default `Standard_D2_v5`), and are disabled unless explicitly enabled.
+
+Only override the settings you need; replace these placeholders with verified
+choices. Changing the target VM size does **not** change the source VM.
+
+```powershell
+azd env set LAB04_SOURCE_VM_LOCATION '<source-region>'
+azd env set LAB04_SOURCE_VM_SIZE '<compatible-source-vm-size>'
+# Only relevant if you explicitly enable optional target VMs.
+azd env set LAB04_VM_SIZE '<target-vm-size>'
+```
+
+> [!WARNING]
+> **Company device or VPN? Check before deploying.** VPN/proxy routing can affect
+> sign-in, package downloads, uploads and SQL connectivity. For the default
+> public-access deployment, consider disconnecting the VPN **before starting and
+> throughout deployment, only if company policy permits**. Use an approved,
+> stable network; do not bypass required security controls. Keep an approved VPN
+> connected when it provides required private-network access.
+> HTTPS IP discovery and SQL can use different outbound paths, causing firewall
+> failures. If your public IP changes, rerun provisioning to refresh the managed
+> `/32` rule; see [SQL access troubleshooting](#persistent-deployment-machine-public-sql-access).
+
+### 3. Deploy
+
+```powershell
+azd up
+```
+
+Allow the automatic hooks to finish: they provision the target and source,
+approve and verify the Front Door Private Link connection, and import the
+databases. A successful ARM deployment alone does not mean these steps passed.
+If deployment stops, address the reported error and follow the
+[detailed AZD guidance](#deploy-with-azd) before retrying.
+
 ## Deployment components
 
 | Boundary | Components |
