@@ -133,8 +133,9 @@ probe `/health` through Front Door and separately inspect revision health.
 
 ## GitHub Actions contract
 
-The repository bootstrap creates two protected GitHub environments and
-publishes non-secret variables from the instructor deployment.
+The repository bootstrap creates two GitHub environments and publishes
+non-secret variables from the instructor deployment. The default lab setup
+restricts deployment to `main` without requiring manual reviewer approval.
 
 ### Environments and identities
 
@@ -178,12 +179,25 @@ Pushes to `main`:
 - use the `lab06` identity to push `sha-<full-commit-sha>`
 - resolve the ACR manifest digest
 - pass `registry/repository@sha256:<digest>` to the deployment job
-- require approval through `lab06-deploy`
-- verify the target app, the attached runtime identity, the ACR registry
-  identity, and the required environment-variable names
+- use the `lab06-deploy` environment for deployment
+- run two short preflight checks: confirm ACR pulls use the expected
+  user-assigned retail runtime identity identified by
+  `LAB06_RUNTIME_IDENTITY_RESOURCE_ID`, and confirm the names
+  `ConnectionStrings__StoreDbContext`, `AZURE_CLIENT_ID`, and
+  `ASPNETCORE_ENVIRONMENT` are present without printing their values
 - update **only** the image
 - wait for the revision to become healthy
 - probe `/health` through Front Door
+
+Keep validation, image publishing, and deployment as three readable jobs.
+Serialize main deployments without cancelling an active update, and skip
+superseded commits before deployment. Failed checks and build, login, push,
+or deployment errors must fail the workflow.
+
+Image tagging and digest deployment are automatic. Participants do not need
+to record or compare commit SHAs or image digests. Do not add image-content
+checks, provenance checks, configuration snapshots, baseline images, or
+automated rollback. Recovery is outside this workflow.
 
 ## Known application and platform mismatches
 
@@ -216,23 +230,22 @@ requirements for completing the image-only Lab 6 deployment.
 
 ## Verification and stop conditions
 
-Before deployment, verify:
+The workflow automatically builds and tests the application, starts the
+container on port `8080`, and probes local `/health` before publishing. The
+two preflight gates above stop deployment with a clear instructor-facing
+error if the registry identity or required setting names do not match.
+The deployment then waits for the intended revision to become healthy and
+checks Front Door `/health` with bounded retries.
 
-```bash
-docker image inspect caldova-retail:validation \
-  --format '{{json .Config.User}} {{json .Config.ExposedPorts}}'
-```
+Participants complete four release checks:
 
-The user must be non-root and the image must expose/listen on `8080`.
+1. Confirm validation, image publishing, and deployment succeeded in Actions.
+2. Confirm the newly deployed Container App revision is active and healthy.
+3. Open `/health` through Front Door and confirm a successful response.
+4. Open the storefront through Front Door and confirm the catalog loads products.
 
-The deployment workflow should verify:
-
-```bash
-az containerapp show \
-  --name "$APP_NAME" \
-  --resource-group "$APP_RESOURCE_GROUP" \
-  --query '{identities:identity.userAssignedIdentities,registries:properties.configuration.registries,env:properties.template.containers[0].env[].name}'
-```
+`/health` is process liveness, not a database check. Loading the catalog
+provides a simple user-visible check that the app can retrieve product data.
 
 Stop and ask the instructor to repair the platform when:
 
@@ -242,4 +255,8 @@ Stop and ask the instructor to repair the platform when:
 - any required environment-variable name is absent
 - the image update would require changing infrastructure or runtime secrets
 - the deployed revision becomes unhealthy
-- the digest deployed to Container Apps differs from the approved ACR digest
+- the Front Door health check fails or the catalog cannot load products
+
+Inspect the failed workflow step or application logs before asking for help,
+and share only redacted errors. Do not change platform settings or attempt
+rollback as part of this lab.

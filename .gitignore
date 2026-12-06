@@ -114,6 +114,7 @@ BenchmarkDotNet.Artifacts/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+!/infra/bootcamp_deployment/infra/single-vm/artifacts/
 .artifacts/
 
 # ASP.NET Scaffolding

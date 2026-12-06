@@ -1,0 +1,23 @@
+name: bootcamp-deployment
+requiredVersions:
+  azd: ">= 1.37.3"
+
+infra:
+  provider: bicep
+  path: ./infra
+  module: main
+
+hooks:
+  preprovision:
+    shell: pwsh
+    run: ./infra/hooks/preprovision.ps1
+    interactive: true
+  postprovision:
+    shell: pwsh
+    run: ./infra/hooks/postprovision.ps1
+    interactive: true
+  predown:
+    shell: pwsh
+    run: ./infra/hooks/source-vm-predown.ps1
+    interactive: false
+    continueOnError: false

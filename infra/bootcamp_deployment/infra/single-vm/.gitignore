@@ -1,0 +1,15 @@
+.azure/
+.env
+.vs/
+artifacts/*
+!artifacts/LegacyWeb.zip
+[Bb]in/
+[Oo]bj/
+[Pp]ackages/
+[Tt]est[Rr]esults/
+*.bacpac
+!database/bacpac/eshop.bacpac
+*.parameters.local.json
+*.binlog
+*.user
+*.suo

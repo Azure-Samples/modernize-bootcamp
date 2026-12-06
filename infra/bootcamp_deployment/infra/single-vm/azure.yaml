@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://aka.ms/azure.yaml.json
+name: on-prem-simulator-single-vm
+requiredVersions:
+  azd: ">= 1.37.3"
+infra:
+  provider: bicep
+  path: infra/azd
+workflows:
+  up:
+    steps:
+      - azd:
+          args:
+            - exec
+            - --interactive
+            - --shell
+            - pwsh
+            - .\scripts\Invoke-AzdDeployment.ps1
+hooks:
+  preprovision:
+    shell: pwsh
+    run: throw 'Use azd up for SingleVm artifact staging and secure password prompts.'
+    interactive: false
+    continueOnError: false
+  predeploy:
+    shell: pwsh
+    run: throw 'Use azd up for SingleVm guest configuration.'
+    interactive: false
+    continueOnError: false
+  predown:
+    shell: pwsh
+    run: .\scripts\Test-AzdTeardown.ps1
+    interactive: false
+    continueOnError: false
