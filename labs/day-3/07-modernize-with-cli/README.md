@@ -36,7 +36,7 @@ By the end of this lab, you will be able to:
 
 ## 📦 What you will produce
 
-Save your results in a location provided by your instructor or in a local working document outside the application repositories. Your final handoff should contain:
+Save your results in a local working document outside the application repositories. Your final handoff should contain:
 
 1. the exact commit SHA assessed for the hub and each component repository
 2. a finding register covering all five repositories
@@ -58,7 +58,7 @@ Generated reports can contain source details and architectural information. Revi
 
 ## 🏦 Application estate
 
-The hub repository is [Skillable-Events/modernize_sample_demo](https://github.com/Skillable-Events/modernize_sample_demo). It contains orchestration, documentation, a multi-root VS Code workspace, and five application repositories pinned as Git submodules.
+The hub repository is [AdonisLL/modernize_sample_demo](https://github.com/AdonisLL/modernize_sample_demo). It contains orchestration, documentation, a multi-root VS Code workspace, and five application repositories pinned as Git submodules.
 
 | Repository | Legacy technology | Responsibility | Example modernization direction |
 | --- | --- | --- | --- |
@@ -86,9 +86,9 @@ Neither output is automatically authoritative. Repository code, build results, t
 
 ## 1️⃣ Prepare the workstation
 
-This lab assumes a Skillable Windows workstation. Git, GitHub CLI, VS Code, GitHub Copilot, Visual Studio build tools, and the modernization tools should already be installed.
+Use a Windows workstation with Git, GitHub CLI, VS Code, GitHub Copilot access, the GitHub Copilot Modernization CLI, and Visual Studio build tools. Install any missing tools before continuing; the [.NET Framework tools section](#the-prerequisite-script-reports-missing-net-framework-tools) lists the build prerequisites, and [troubleshooting](#modernize-is-not-recognized) covers CLI installation.
 
-> 📂 **Where to run commands:** This lab mixes two kinds of code blocks. Blocks marked **💻 Run this in the terminal** are commands you run yourself in a PowerShell terminal — after you clone the hub in step 2️⃣, run them from the hub root (modernize_sample_demo) unless a step says otherwise. Blocks marked **🤖 Paste this into Copilot Chat** are prompts you send to GitHub Copilot in VS Code, not terminal commands.
+> 📂 **Where to run commands:** This lab mixes two kinds of code blocks. Blocks marked **💻 Run this in the terminal** are commands you run yourself in a PowerShell terminal — after the setup below, run them from the hub root (`modernize_sample_demo`) unless a step says otherwise. Blocks marked **🤖 Paste this into Copilot Chat** are prompts you send to GitHub Copilot in VS Code, not terminal commands.
 
 ### 1. Open PowerShell
 
@@ -107,44 +107,24 @@ modernize --help
 
 ## 🛠️ Setup
 
-> Run this module against **your own fork** rather than the workshop repository.
+> Run this module against **your own fork** rather than the upstream repository. The fork contains the hub; its five submodules and CLI assessment configuration still point to the AdonisLL component repositories.
 
-**1. Sign in to the workshop repository.** Open a new tab in Microsoft Edge and type this link in your browser `https://github.com/Skillable-Events/modernize_sample_demo`
-
-1. On the Skillable Events single sign-on page, select **Continue**.
-
-   ![Skillable Events single sign-on](./images/sso-skillable.png)
-
-   > 💡 If the sign-in keeps returning to the same page or shows an error, wait a few minutes and try again; this is a transient error. If it takes you to the Skillable GH Enterprise main page [Skillable-Events GH](https://github.com/enterprises/Skillable-Events) search for "modernize_sample_demo" in the search bar and access the repository that way.
-
-2. In the **Sign in** box, enter the **Username** listed under **Azure portal** on the **Resources** tab of your lab instructions, then select **Next**.
-3. Enter the **Password** from the same **Azure portal** section. If you are asked for a **Temporary Access Pass**, enter the **TAP** value instead. If it prompts you to stay signed in, hit **Yes**.
+**1. Sign in to GitHub.** Open [AdonisLL/modernize_sample_demo](https://github.com/AdonisLL/modernize_sample_demo) in your browser and sign in with your own GitHub account.
 
 **2. Fork and clone the repository.**
 
-1. On the repository page, select **Fork**, then **Create fork** with the defaults left alone.
+1. On the repository page, select **Fork**. On **Create a new fork**, select **your own GitHub username** as the **Owner**, keep **modernize_sample_demo** as the repository name, and select **Create fork**. No instance ID is needed.
+2. In your fork, select **Code**, choose **HTTPS**, and copy its clone URL. It should look like `https://github.com/YOUR-GITHUB-USERNAME/modernize_sample_demo.git`; confirm the owner is your username.
+3. Open PowerShell in a folder where you keep your projects. Clone your fork and its submodules, replacing `YOUR-GITHUB-USERNAME` with your username or using the URL you copied:
 
-   ![Fork button](./images/fork-button.png)
+   > 💻 **Run this in the terminal.**
 
-   ![Create fork](./images/fork-creation.png)
+   ```powershell
+   git clone --recurse-submodules https://github.com/YOUR-GITHUB-USERNAME/modernize_sample_demo.git
+   Set-Location .\modernize_sample_demo
+   ```
 
-2. In your new fork, select **Code**, then copy the **HTTPS** URL. It should look something like `https://github.com/User1-12345678_events/modernize_sample_demo.git`.
-
-   ![Code button](./images/code-button.png)
-
-   ![Copy HTTPS URL](./images/copy-https.png)
-
-
-
-4. Open PowerShell from your applications and clone your fork, pasting the URL you copied into it (run this from the default location -- C:\Users\Admin):
-
-  ```powershell
-git clone --recurse-submodules <your-fork-url>
-Set-Location .\modernize_sample_demo
-```
-
-   If you are asked to sign in, choose **Sign in with your browser**, approve the authorization (select **"Authorize git-ecosystem"**), then return to PowerShell. The clone starts once you are signed in.
-   > 💡 If you face any errors here, the sign in may not have persisted. If that is the case, re-type in the original repo link, `https://github.com/Skillable-Events/modernize_sample_demo`, follow the sign in, click the button to stay signed in, and then run the Powershell command again.
+   If prompted, sign in through your browser using the same GitHub account that owns your fork. If a submodule cannot be cloned, check the account's access to the AdonisLL component repositories and retry using the [submodule troubleshooting steps](#a-component-folder-is-empty-or-missing).
 
 ## 2️⃣ initialize the application estate
 
@@ -217,7 +197,7 @@ From the hub root, run:
 code .\contoso-legacy-bank-multi-repo.code-workspace
 ```
 
-If **code** is not recognized, start VS Code from your applications and use **File → Open Folder…**, then pick the **modernize_sample_demo**. If VSCode asks you to sign into GitHub again, authorize access there as well.
+If **code** is not recognized, start VS Code and use **File → Open Workspace from File…**, then select `contoso-legacy-bank-multi-repo.code-workspace` in the **modernize_sample_demo** folder. If VS Code asks you to sign into GitHub again, use the same account that owns your fork.
 
 If VS Code opens the folder in **Restricted Mode**, select **Manage** in the banner at the top of the window, then select **Trust**. Once the page shows **In a Trusted Folder**, close that tab.
 
@@ -225,9 +205,7 @@ If VS Code opens the folder in **Restricted Mode**, select **Manage** in the ban
 
 ![VS Code showing the folder is trusted](./images/trusted-folder.png)
 
-You are in the right place when the Explorer shows **eShopLiteFx.sln** next to a **src** folder.
-
-> 📂 **Where to run commands:** Every PowerShell command in this lab assumes your current folder is the cloned **modernize_sample_demo** folder. The simplest option is the VS Code integrated terminal (**Terminal → New Terminal**), which already opens in that folder. If you use a standalone PowerShell window instead, run `cd modernize_sample_demo` first. Throughout this lab, blocks marked **💻 Run this in the terminal** are commands you run yourself, while blocks marked **🤖 Paste this into Copilot Chat** are prompts you send to Copilot — not terminal commands.
+> 📂 **Where to run commands:** Every PowerShell command in this lab assumes your current folder is the cloned **modernize_sample_demo** hub root. In the multi-root VS Code workspace, open **Terminal → New Terminal** and select **Hub - Workshop and Orchestration** if prompted; verify the terminal's current folder is the hub before running commands. In a standalone PowerShell window, navigate to your clone first. Blocks marked **💻 Run this in the terminal** are commands you run yourself, while blocks marked **🤖 Paste this into Copilot Chat** are prompts you send to Copilot — not terminal commands.
 
 ## 🔑 Authorize VS CODE
 
@@ -238,11 +216,9 @@ The **Sign in to use GitHub Copilot** prompt opens and select Continue with GitH
 
 ![Select Agent Icon](./images/vscode_auth.2.png)
 
-The browser opens displaying an "Authorize with Visual Stusio Code" prompt. Select Continue
-![Select Agent Icon](./images/vscode_auth.3.png)
+The browser opens an **Authorize Visual Studio Code** prompt. Confirm you are using the GitHub account that owns your fork, then select **Continue**. If another account is shown, select **Use a different account**.
 
-Finally select **Authorize Visual Stusio Code** on the next prompt.
-![Select Agent Icon](./images/vscode_auth.4.png)
+Review the requested permissions, then select **Authorize Visual Studio Code** on the next prompt.
 
 The VS Code Explorer should show six named workspace roots:
 
@@ -1118,7 +1094,7 @@ This estate intentionally uses .NET Framework 4.8. The baseline requires:
 - IIS Express
 - SQL Server Express LocalDB
 
-Use the Skillable-provided installation. If a required component is unavailable, record the environmental limitation and do not report it as an application finding.
+Install the missing components on your Windows workstation using the Visual Studio Installer and the appropriate SQL Server Express LocalDB installation. If a required component is unavailable, record the environmental limitation and do not report it as an application finding.
 
 ### `modernize` is not recognized
 
@@ -1199,7 +1175,7 @@ Verify access:
 
 ```powershell
 $repositoryName = Read-Host 'Enter the repository name'
-gh repo view "Skillable-Events/$repositoryName"
+gh repo view "AdonisLL/$repositoryName"
 ```
 
 Record the repository as incomplete until a successful result exists. Do not infer its findings from another repository.
@@ -1215,7 +1191,7 @@ git status --short
 git submodule foreach --recursive 'git status --short'
 ```
 
-Do not discard changes until you know who created them. If they came from an accidental plan or upgrade action, stop and ask the instructor before continuing.
+Do not discard changes until you know who created them. If they came from an accidental plan or upgrade action, stop and review them before continuing.
 
 ## 📚 Optional references
 

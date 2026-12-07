@@ -105,95 +105,13 @@ logical-server outputs and TCP 1433. Public endpoint changes require SQL
 server management permissions, not Network Contributor on an instance NSG.
 See the [access guide](../../README.md#participant-azure-sql-access).
 
-## Optional GitHub OIDC setup
-
-Azure provisioning does not require GitHub. The setup script is
-[`assets/scripts/Configure-Lab04GitHub.ps1`](../../assets/scripts/Configure-Lab04GitHub.ps1).
-Run it from the bootcamp deployment directory after a successful AZD
-deployment:
-
-```powershell
-Set-Location (Join-Path (git rev-parse --show-toplevel) 'infra\bootcamp_deployment')
-
-.\assets\scripts\Configure-Lab04GitHub.ps1 `
-  -SubscriptionId '<subscription-id>' `
-  -AzdEnvironment 'lab04' `
-  -RequiredReviewer '<github-user-login>' `
-  -DeploymentBranch 'main'
-```
-
-After a direct Bicep deployment, use its successful subscription deployment
-name instead:
-
-```powershell
-Set-Location (Join-Path (git rev-parse --show-toplevel) 'infra\bootcamp_deployment')
-
-.\assets\scripts\Configure-Lab04GitHub.ps1 `
-  -SubscriptionId '<subscription-id>' `
-  -DeploymentName 'lab04-direct-deploy' `
-  -RequiredReviewer '<github-user-login>' `
-  -DeploymentBranch 'main'
-```
-
-Use `-AzdEnvironment` or `-DeploymentName`, not both; one is required. AZD
-stores outputs in its local environment, while `Deploy-Lab04.ps1` stores them
-on the subscription deployment named `<EnvironmentName>-deploy`. These output
-stores are independent. A direct deployment must use `-DeploymentName`, even
-when a local AZD environment exists.
-
-If PowerShell says that `DeploymentName` is not a recognized parameter, use
-`Get-Command .\assets\scripts\Configure-Lab04GitHub.ps1` and inspect its
-`Source` and `ParameterSets`. The current script has an `Arm` parameter set
-containing `DeploymentName`; a missing parameter means that PowerShell is
-loading an older script, not that the Azure deployment name is invalid.
-
-Find successful subscription deployments and verify the expected output:
-
-```powershell
-az deployment sub list `
-  --query "[?properties.provisioningState=='Succeeded'].name" `
-  --output table
-
-az deployment sub show `
-  --name 'lab04-direct-deploy' `
-  --query properties.outputs.LAB04_BOOTSTRAP_RESOURCE_GROUP.value `
-  --output tsv
-```
-
-The script requires authenticated Azure and GitHub CLIs plus
-repository `ADMIN` permission. GitHub `WRITE` permission cannot create or
-protect environments. Check the selected repository before setup:
-
-```powershell
-gh repo view `
-  --json nameWithOwner,viewerPermission `
-  --jq '{repository: .nameWithOwner, permission: .viewerPermission}'
-```
-
-If necessary, ask an administrator to run the script or use
-`-Repository 'owner/name'` to target a repository you administer.
-
-The Lab 04 workflow can then preview and reprovision the same deterministic
-environment name, whether the initial deployment used AZD or direct Bicep.
-Lab 06 receives the runtime identity metadata needed to verify the existing
-Container App. Bicep owns the passwordless `eshop` connection setting, while
-GitHub Actions updates only the image.
-The script creates distinct Lab 04 preview/deploy and Lab 06 build/deploy
-identities. Only the deployment environments can mutate runtime resources.
-It configures and verifies a required reviewer and an exact deployment branch
-for `lab04-deploy` and `lab06-deploy`; setup fails if the repository plan or
-permissions cannot enforce those rules.
-The setup creates a custom subscription-scoped deployment-operator role that
-can run ARM deployments and create or update resource-group shells, but cannot
-delete resource groups or manage their contents. Resource creation and
-role-assignment permissions remain scoped to the four lab resource groups.
-Creating this custom role requires an appropriately privileged operator.
-If an older checkout reports `Failed to parse string as JSON` at
-`az role definition create`, update the setup script and rerun the same OIDC
-command. The corrected script passes a temporary JSON file to Azure CLI instead
-of inline JSON, and no Lab 04 infrastructure redeployment is required.
+GitHub OIDC is not required for provisioning. Configure the repository later in
+[Lab 06](../../../../labs/day-2/06-deploy-code-with-github-actions/README.md).
 
 ## Validation and cleanup
+
+The validation command is optional and checks Bicep compilation; it does not
+replace the deployment's automatic checks or verify deployed resource health.
 
 Build all Bicep files:
 

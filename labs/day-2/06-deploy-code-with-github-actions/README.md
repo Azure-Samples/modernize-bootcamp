@@ -21,7 +21,7 @@ Keep three questions in mind: **What must pass before deployment? What is the wo
 
 ## 🧭 What you will do
 
-In this lab, you will use GitHub Copilot to create a GitHub Actions CI/CD workflow that takes the modernized retail application from source code to a running release on Azure. You will build on the secure platform examined in Lab 04 and supplied by the instructor-preprovisioned environment, along with the eshop database migrated in Lab 05. The workflow will validate the application, build and test a container, push an immutable image to the existing Azure Container Registry, and deploy that image to Azure Container Apps, replacing the placeholder image.
+In this lab, you will use GitHub Copilot to create a GitHub Actions CI/CD workflow that takes the modernized retail application from source code to a running release on Azure. You will build on the secure platform deployed during [Getting Started](../../README.md) and examined in Lab 04, along with the eshop database migrated in Lab 05. The workflow will validate the application, build and test a container, push an immutable image to the existing Azure Container Registry, and deploy that image to Azure Container Apps, replacing the placeholder image.
 
 GitHub Copilot helps you turn the application's requirements and the existing platform's deployment contract into a working workflow rather than starting from a generic YAML template. You will use **Agent** mode to inspect the repository and generate the container files, then **Plan** mode to propose the workflow for your review before returning to **Agent** mode to implement it. This approach reduces repetitive authoring and helps connect application-specific build steps with OIDC authentication, image publishing, and deployment requirements. You remain responsible for reviewing each generated job, asking Copilot to correct gaps, and validating the workflow and deployed application before considering the release complete.
 
@@ -43,7 +43,7 @@ By the end of this lab, you will be able to:
 ## ✅ Prerequisites
 
 - completed the planning, Bicep generation, validation, and review walkthrough in Lab 04
-- access to the instructor-preprovisioned Lab 04 platform
+- access to the Azure platform deployed during [Getting Started](../../README.md)
 - completed Lab 05, including the managed-identity database user
 - Azure access to read the Lab 04 deployment and configure federated credentials
 - GitHub ADMIN permission on the repository
@@ -55,57 +55,38 @@ That is the Module 3 end state: the storefront on .NET 10, rendered with Blazor,
 
 ## 🛠️ Setup
 
-> This lab configures GitHub OIDC on your repository and runs a CI/CD workflow from it, so you need admin rights on your participant-specific fork in **Skillable-Events**. Run this module against **your own fork** rather than the workshop repository.
+> This lab configures GitHub OIDC on your repository and runs a CI/CD workflow from it, so you need admin rights on **your own fork in your personal GitHub account**. Run this module against your fork rather than the Azure-Samples repository.
 
-**1. Sign in to the workshop repository.** Open a new tab in Microsoft Edge and type this link in your browser `https://github.com/Skillable-Events/caldova-retail-modernized`
-
-1. On the Skillable Events single sign-on page, select **Continue**.
-
-   ![Skillable Events single sign-on](./images/sso-skillable.png)
-
-   > 💡 If the sign-in keeps returning to the same page or shows an error, wait a few minutes and try again; this is a transient error. If it takes you to the Skillable GH Enterprise main page [Skillable-Events GH](https://github.com/enterprises/Skillable-Events) search for "caldova-retail-modernized" in the search bar and access the repository that way.
-
-2. In the **Sign in** box, enter the **Username** listed under **Azure portal** on the **Resources** tab of your lab instructions, then select **Next**.
-3. Enter the **Password** from the same **Azure portal** section. If you are asked for a **Temporary Access Pass**, enter the **TAP** value instead. If it prompts you to stay signed in, hit **Yes**.
+**1. Sign in to GitHub.** Open [Azure-Samples/caldova-retail-modernized](https://github.com/Azure-Samples/caldova-retail-modernized) in your browser and sign in with your own GitHub account.
 
 **2. Fork and clone the repository.**
 
-1. On the repository page, select **Fork**. On the **Create a new fork** page, select **Skillable-Events** as the **Owner** and append your **Skillable instance ID (@lab.LabInstance.Id)** to the **Repository name**, using the format `caldova-retail-modernized-@lab.LabInstance.Id`. Confirm both values before selecting **Create fork**.
+1. On the repository page, select **Fork**. On the **Create a new fork** page, select **your own GitHub username** as the **Owner** and keep **caldova-retail-modernized** as the **Repository name**. No instance ID or suffix is required. Confirm both values before selecting **Create fork**.
 
-   ![Fork button](./images/fork-button.png)
+   At the top of your new fork, you should see **YOUR-GITHUB-USERNAME/caldova-retail-modernized** and **forked from Azure-Samples/caldova-retail-modernized** underneath.
 
-   ![Create fork](./images/fork-creation.png)
+2. In your new fork, select **Code**, choose **HTTPS**, then copy the clone URL. It should look like `https://github.com/YOUR-GITHUB-USERNAME/caldova-retail-modernized.git`. Confirm the owner is your username, not `Azure-Samples`.
 
-   At the top of your new fork, you should see its name with your instance ID at the end and **forked from Skillable-Events/caldova-retail-modernized** underneath. Note the full name, because it is also the name of the folder you clone in a later step.
+3. Open the **Actions** tab in your fork. If GitHub displays **Workflows aren't being run on this forked repository**, review the workflows, then select **I understand my workflows, go ahead and enable them**.
 
-   ![Your new fork, named with your instance ID at the end and forked from the original repository](./images/fork-result.png)
+   ![Enable workflows in your fork](./images/enable_github_actions2.png)
 
-2. In your new fork, select **Code**, then copy the **HTTPS** URL. It should look something like `https://github.com/Skillable-Events/caldova-retail-modernized-@lab.LabInstance.Id.git`, with your own instance ID in the repository name.
-   ![Select Code, then copy the HTTPS URL](./images/copy-https-url.png)
-
-3. Enable GitHub Actions in the new repository
-
-![Enable GitHub Actions](./images/enable_github_actions1.png)
-
-![Enable GitHub Actions](./images/enable_github_actions2.png)
-
-4. Open PowerShell from your applications and clone your fork, pasting the URL you copied into it (run this from the default location -- C:\Users\Admin):
+4. Open PowerShell in a folder where you keep your projects and clone your fork using the URL you copied. Replace `YOUR-GITHUB-USERNAME` below with your GitHub username:
 
    ```powershell
-   git clone https://github.com/Skillable-Events/caldova-retail-modernized-@lab.LabInstance.Id.git
+   git clone https://github.com/YOUR-GITHUB-USERNAME/caldova-retail-modernized.git
    ```
 
-   If you are asked to sign in, choose **Sign in with your browser**, approve the authorization (select **"Authorize git-ecosystem"**), then return to PowerShell. The clone starts once you are signed in. It creates a folder with the same name as your fork, including your instance ID at the end.
-   > 💡 If you face any errors here, the sign in may not have persisted. If that is the case, re-type in the original repo link, +++https://github.com/Skillable-Events/caldova-retail-modernized+++, follow the sign in, click the button to stay signed in, and then run the Powershell command again.
+   If you are asked to sign in, choose **Sign in with your browser** and authorize Git using the same GitHub account that owns your fork, then return to PowerShell. The clone creates a folder named **caldova-retail-modernized**.
 
 **3. Open the storefront folder in VS Code.** Run these commands in PowerShell.
 
 ```powershell
-cd "caldova-retail-modernized-@lab.LabInstance.Id"
+cd "caldova-retail-modernized"
 code .
 ```
 
-If **code** is not recognized, start VS Code from your applications and use **File → Open Folder…**, then pick the **caldova-retail-modernized folder with your instance ID appended**. If VSCode asks you to sign into GitHub again, authorize access there as well.
+If **code** is not recognized, start VS Code from your applications and use **File → Open Folder…**, then pick the **caldova-retail-modernized** folder. If VSCode asks you to sign into GitHub again, authorize access with the same account that owns your fork.
 
 If VS Code opens the folder in **Restricted Mode**, select **Manage** in the banner at the top of the window, then select **Trust**. Once the page shows **In a Trusted Folder**, close that tab.
 
@@ -115,7 +96,7 @@ If VS Code opens the folder in **Restricted Mode**, select **Manage** in the ban
 
 You are in the right place when the Explorer shows **eShopLiteFx.sln** next to a **src** folder.
 
-> 📂 **Where to run commands:** Every PowerShell command in this lab assumes your current folder is the cloned **caldova-retail-modernized folder with your instance ID appended**. The simplest option is the VS Code integrated terminal (**Terminal → New Terminal**), which already opens in that folder. If you use a standalone PowerShell window instead, first run `cd "caldova-retail-modernized-@lab.LabInstance.Id"`, replacing the placeholder with your instance ID. Throughout this lab, blocks marked **💻 Run this in the terminal** are commands you run yourself, while blocks marked **🤖 Paste this into Copilot Chat** are prompts you send to Copilot — not terminal commands.
+> 📂 **Where to run commands:** Every PowerShell command in this lab assumes your current folder is the cloned **caldova-retail-modernized** folder. The simplest option is the VS Code integrated terminal (**Terminal → New Terminal**), which already opens in that folder. If you use a standalone PowerShell window instead, first navigate to your clone with `cd "caldova-retail-modernized"`. Throughout this lab, blocks marked **💻 Run this in the terminal** are commands you run yourself, while blocks marked **🤖 Paste this into Copilot Chat** are prompts you send to Copilot — not terminal commands.
 
 ## 🔑 Authorize VS CODE
 
@@ -126,11 +107,9 @@ The **Sign in to use GitHub Copilot** prompt opens and select Continue with GitH
 
 ![Select Agent Icon](./images/vscode_auth.2.png)
 
-The browser opens displaying an "Authorize with Visual Stusio Code" prompt. Select Continue
-![Select Agent Icon](./images/vscode_auth.3.png)
+The browser opens an **Authorize Visual Studio Code** prompt. Confirm you are using the GitHub account that owns your fork, then select **Continue**. If another account is shown, select **Use a different account**.
 
-Finally select **Authorize Visual Stusio Code** on the next prompt.
-![Select Agent Icon](./images/vscode_auth.4.png)
+Review the requested permissions, then select **Authorize Visual Studio Code** on the next prompt.
 
 
 
@@ -163,7 +142,7 @@ Follow the GitHub CLI sign-in prompts below. Their order may vary by CLI version
 3. **Authenticate Git with your GitHub credentials?** Type **Y** and press **Enter**.
 4. **How would you like to authenticate GitHub CLI?** Select **Login with a web browser**.
 5. Copy the **one-time code** displayed in the terminal, then press **Enter** when prompted to open `https://github.com/login/device` in your browser.
-6. Paste the code into the browser's device activation page, select **Continue**, and follow the prompts to authorize GitHub CLI using your lab GitHub account.
+6. Paste the code into the browser's device activation page, select **Continue**, and follow the prompts to authorize GitHub CLI using the same GitHub account that owns your fork.
 7. Return to the terminal and wait for confirmation that authentication succeeded before continuing.
 
 ```powershell
@@ -233,21 +212,13 @@ overrides.
 
 ## 🧭 Delivery Flow
 
-```mermaid-nocode
-flowchart LR
-    PR[Pull request] --> VALIDATE[Restore, build, test]
-    VALIDATE --> IMAGE[Build container]
-    IMAGE --> LOCAL[Run and probe /health]
-    LOCAL --> REVIEW[Human review]
-    REVIEW --> MAIN[Merge to main]
-    MAIN --> OIDC[GitHub OIDC login]
-    OIDC --> PUSH[Push sha-tagged image to ACR]
-    PUSH --> DIGEST[Resolve immutable digest]
-    DIGEST --> PREFLIGHT[Check runtime identity and required setting names]
-    PREFLIGHT --> REVISION[Update Container App revision]
-    REVISION --> HEALTH[Wait for health]
-    HEALTH --> SMOKE[Smoke test through Front Door]
-```
+[![Delivery flow: PR validation, human review and merge, then release and verification.](./images/delivery-flow.svg)](./images/delivery-flow.svg)
+
+Select the diagram to view it full-size. Read the three phases from top to bottom:
+
+1. **PR validation:** Open a pull request, restore/build/test the application, build the container, then run it and probe `/health`.
+2. **Review and merge:** Review the changes, then merge to `main`.
+3. **Release and verification:** Sign in with GitHub OIDC, push a SHA-tagged image to ACR, resolve its immutable digest, check the runtime identity and required setting names, update the Container App revision, wait for health, and smoke test through Front Door.
 
 ## 🔐 Identity and RBAC
 

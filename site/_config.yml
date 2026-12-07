@@ -1,0 +1,30 @@
+title: Modernize with Confidence
+description: A hands-on bootcamp for agentic application and data modernization on Azure.
+url: https://azure-samples.github.io
+baseurl: /modernize-bootcamp
+theme: just-the-docs
+color_scheme: bootcamp
+encoding: UTF-8
+markdown: kramdown
+kramdown:
+  input: GFM
+highlighter: rouge
+permalink: pretty
+search_enabled: true
+search:
+  heading_level: 3
+  previews: 3
+  focus_shortcut_key: k
+enable_copy_code_button: true
+heading_anchors: true
+nav_sort: order
+aux_links:
+  View on GitHub:
+    - https://github.com/Azure-Samples/modernize-bootcamp
+aux_links_new_tab: true
+back_to_top: true
+back_to_top_text: Back to top
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - build-manifest.json

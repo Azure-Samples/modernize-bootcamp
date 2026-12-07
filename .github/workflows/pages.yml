@@ -1,0 +1,49 @@
+name: Bootcamp GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bootcamp-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: site
+      - name: Test the content adapter
+        run: bundle exec ruby tests/content_test.rb
+      - name: Build and validate the project site
+        env:
+          PAGES_BASEURL: /${{ github.event.repository.name }}
+        run: bundle exec ruby scripts/build.rb "$PAGES_BASEURL"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/_site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy reviewed site
+        id: deployment
+        uses: actions/deploy-pages@v4

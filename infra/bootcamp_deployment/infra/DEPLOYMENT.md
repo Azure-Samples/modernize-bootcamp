@@ -342,79 +342,11 @@ Production landing zones should normally keep Private Link approval as a
 separate protected action unless an equivalently constrained deployment
 identity and policy-approved automation path are in place.
 
-## Configure optional GitHub OIDC
-
-The deployment script names the subscription deployment
-`<EnvironmentName>-deploy` and prints a copyable OIDC setup command after a
-successful deployment. Direct deployment outputs are stored on that ARM
-deployment; they are not copied into an AZD environment.
-
-`Deploy-Lab04.ps1` also accepts an optional `-DeploymentName` override. This
-controls the ARM subscription deployment record only; `-EnvironmentName`
-continues to control resource naming and tags. If supplied, use that exact
-deployment name when running `Configure-Lab04GitHub.ps1`.
-
-For the default `lab04-direct` environment, run this from the bootcamp
-deployment directory:
-
-```powershell
-Set-Location (Join-Path (git rev-parse --show-toplevel) 'infra\bootcamp_deployment')
-
-.\assets\scripts\Configure-Lab04GitHub.ps1 `
-  -SubscriptionId $subscriptionId `
-  -DeploymentName 'lab04-direct-deploy' `
-  -RequiredReviewer '<github-user-login>' `
-  -DeploymentBranch 'main'
-```
-
-The authenticated GitHub account needs `ADMIN` permission on the repository;
-`WRITE` permission is not sufficient for the environments API. Confirm the
-automatically selected target before running setup:
-
-```powershell
-gh repo view `
-  --json nameWithOwner,viewerPermission `
-  --jq '{repository: .nameWithOwner, permission: .viewerPermission}'
-```
-
-If needed, have a repository administrator run the setup or add
-`-Repository 'owner/name'` for a repository you administer.
-
-If PowerShell reports that `DeploymentName` is not a recognized parameter,
-inspect the resolved script before retrying:
-
-```powershell
-$oidcScript = Get-Command .\assets\scripts\Configure-Lab04GitHub.ps1
-$oidcScript.Source
-$oidcScript.ParameterSets |
-  Select-Object Name, @{ Name = 'Parameters'; Expression = { $_.Parameters.Name -join ', ' } }
-```
-
-The `Arm` row must include `DeploymentName`. If it does not, the command is
-loading a stale script; update the checkout or remove the stale copy. This
-binding error occurs before Azure validates the deployment name.
-
-Do not use `-AzdEnvironment` for infrastructure created by
-`Deploy-Lab04.ps1`. To locate the generated ARM deployment and verify its
-outputs:
-
-```powershell
-az deployment sub list `
-  --query "[?properties.provisioningState=='Succeeded'].name" `
-  --output table
-
-az deployment sub show `
-  --name 'lab04-direct-deploy' `
-  --query properties.outputs.LAB04_BOOTSTRAP_RESOURCE_GROUP.value `
-  --output tsv
-```
-
-If an older checkout fails at `az role definition create` with
-`Failed to parse string as JSON`, Windows PowerShell stripped quotes from the
-inline JSON argument before Azure CLI parsed it. Update
-`assets/scripts/Configure-Lab04GitHub.ps1` and rerun the same OIDC setup
-command. The corrected script uses a temporary JSON file and cleans it up;
-there is no need to redeploy Lab 04.
+GitHub OIDC is configured later in
+[Lab 06](../../../labs/day-2/06-deploy-code-with-github-actions/README.md),
+not as a deployment prerequisite. Direct deployment outputs remain on the ARM
+subscription deployment (`<EnvironmentName>-deploy`, unless overridden by
+`-DeploymentName`); they are not copied into an AZD environment.
 
 ## Select deployment and resource locations
 

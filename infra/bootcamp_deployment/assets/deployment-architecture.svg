@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1300" viewBox="0 0 1200 1300" role="img" aria-labelledby="title description">
+  <title id="title">Bootcamp source and Azure target deployment architecture</title>
+  <desc id="description">The deployment creates a separate source resource group with a Windows VM running IIS and SQL Server, and four Azure target resource groups. Global contains Front Door Premium, which reaches the internal Container Apps environment through Private Link. Secondary contains application and database networks, the placeholder app, and Log Analytics. Primary contains Container Registry, the Azure SQL logical server and private endpoint, the deployed eshop_ai database, Database Migration Service, and optional Bastion and Windows and Ubuntu VMs. Retail eshop, its migration, and the modernized application release are later lab work. Bootstrap contains Key Vault and managed identities. The source has no source-to-target VNet peering by default. Dashed teal arrows represent later lab work, not a completed migration.</desc>
+  <defs>
+    <marker id="access-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#72c5ff"/>
+    </marker>
+    <marker id="later-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#62d5ac"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="1300" rx="16" fill="#0b1422"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="50" y="60" fill="#f3f7fc" font-size="34" font-weight="700">Bootcamp deployment architecture</text>
+    <text x="50" y="96" fill="#b5c8df" font-size="21">Source environment + Azure target foundation; application release and retail migration come later.</text>
+
+    <rect x="50" y="160" width="310" height="205" rx="12" fill="#211d35" stroke="#bda0ff" stroke-width="2"/>
+    <text x="70" y="193" fill="#dfd1ff" font-size="22" font-weight="700">Source resource group</text>
+    <rect x="75" y="215" width="260" height="92" rx="8" fill="#302845" stroke="#8065ac"/>
+    <text x="205" y="243" fill="#f3f7fc" font-size="22" font-weight="700" text-anchor="middle">Windows VM: app01</text>
+    <text x="205" y="269" fill="#dfd1ff" font-size="19" text-anchor="middle">IIS / legacy Caldova Retail</text>
+    <text x="205" y="294" fill="#dfd1ff" font-size="19" text-anchor="middle">SQL Server 2016 / eshop</text>
+    <text x="70" y="339" fill="#b5c8df" font-size="18">Own VNet, Storage + Key Vault</text>
+
+    <rect x="420" y="160" width="360" height="150" rx="12" fill="#14253a" stroke="#72c5ff" stroke-width="2"/>
+    <text x="440" y="193" fill="#b0dfff" font-size="22" font-weight="700">Global resource group</text>
+    <rect x="445" y="212" width="310" height="74" rx="8" fill="#1b3653" stroke="#497aa4"/>
+    <text x="600" y="242" fill="#f3f7fc" font-size="23" font-weight="700" text-anchor="middle">Front Door Premium</text>
+    <text x="600" y="270" fill="#b5c8df" font-size="18" text-anchor="middle">Endpoint + Private Link origin</text>
+    <rect x="520" y="113" width="160" height="32" rx="16" fill="#1b3653" stroke="#72c5ff"/>
+    <text x="600" y="136" fill="#f3f7fc" font-size="20" text-anchor="middle">Internet</text>
+    <path d="M600 145V160" fill="none" stroke="#72c5ff" stroke-width="3" marker-end="url(#access-arrow)"/>
+
+    <rect x="850" y="160" width="300" height="205" rx="12" fill="#14253a" stroke="#72c5ff" stroke-width="2"/>
+    <text x="870" y="193" fill="#b0dfff" font-size="22" font-weight="700">Bootstrap resource group</text>
+    <text x="875" y="232" fill="#f3f7fc" font-size="22" font-weight="600">RBAC-enabled Key Vault</text>
+    <text x="875" y="271" fill="#f3f7fc" font-size="21" font-weight="600">Managed identities</text>
+    <text x="875" y="299" fill="#b5c8df" font-size="18">Code build, deploy + app runtime</text>
+    <text x="875" y="338" fill="#b5c8df" font-size="18">Scoped roles; optional VM secrets</text>
+
+    <rect x="50" y="400" width="510" height="345" rx="12" fill="#14253a" stroke="#72c5ff" stroke-width="2"/>
+    <text x="70" y="433" fill="#b0dfff" font-size="23" font-weight="700">Secondary resource group</text>
+    <rect x="80" y="453" width="450" height="173" rx="10" fill="#152f47" stroke="#497aa4"/>
+    <text x="305" y="483" fill="#f3f7fc" font-size="22" font-weight="600" text-anchor="middle">Internal Container Apps environment</text>
+    <text x="305" y="510" fill="#b5c8df" font-size="19" text-anchor="middle">Application VNet / zone redundant</text>
+    <rect x="130" y="529" width="350" height="73" rx="8" fill="#1b3653" stroke="#72c5ff"/>
+    <text x="305" y="559" fill="#f3f7fc" font-size="23" font-weight="700" text-anchor="middle">Placeholder Container App</text>
+    <text x="305" y="585" fill="#b5c8df" font-size="18" text-anchor="middle">Modernized image deployed in Lab 06</text>
+    <rect x="80" y="658" width="450" height="50" rx="8" fill="#1b3653" stroke="#497aa4"/>
+    <text x="305" y="690" fill="#f3f7fc" font-size="22" text-anchor="middle">Log Analytics</text>
+    <path d="M305 626V658" fill="none" stroke="#72c5ff" stroke-width="3" marker-end="url(#access-arrow)"/>
+    <text x="322" y="648" fill="#b5c8df" font-size="17">Logs</text>
+    <text x="80" y="734" fill="#b5c8df" font-size="18">Peered database VNet + private SQL DNS links</text>
+
+    <rect x="650" y="400" width="500" height="660" rx="12" fill="#14253a" stroke="#72c5ff" stroke-width="2"/>
+    <text x="670" y="433" fill="#b0dfff" font-size="23" font-weight="700">Primary resource group</text>
+    <rect x="680" y="465" width="440" height="86" rx="8" fill="#1b3653" stroke="#497aa4"/>
+    <text x="900" y="499" fill="#f3f7fc" font-size="23" font-weight="700" text-anchor="middle">Azure Container Registry</text>
+    <text x="900" y="529" fill="#b5c8df" font-size="19" text-anchor="middle">Build identity: AcrPush / runtime: AcrPull</text>
+    <rect x="680" y="595" width="440" height="192" rx="10" fill="#152f47" stroke="#497aa4"/>
+    <text x="900" y="627" fill="#f3f7fc" font-size="23" font-weight="700" text-anchor="middle">Azure SQL logical server</text>
+    <text x="900" y="656" fill="#b5c8df" font-size="19" text-anchor="middle">Database VNet / private endpoint + DNS</text>
+    <rect x="700" y="676" width="195" height="89" rx="8" fill="#1b3653" stroke="#72c5ff"/>
+    <text x="798" y="707" fill="#f3f7fc" font-size="24" font-weight="700" text-anchor="middle">eshop_ai</text>
+    <text x="798" y="733" fill="#b5c8df" font-size="18" text-anchor="middle">Hyperscale</text>
+    <text x="798" y="755" fill="#b5c8df" font-size="17" text-anchor="middle">azd creates + imports</text>
+    <rect x="910" y="676" width="190" height="89" rx="8" fill="#143529" stroke="#62d5ac" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="1005" y="707" fill="#f3f7fc" font-size="24" font-weight="700" text-anchor="middle">eshop</text>
+    <text x="1005" y="733" fill="#b5c8df" font-size="18" text-anchor="middle">Retail database</text>
+    <text x="1005" y="755" fill="#b5c8df" font-size="17" text-anchor="middle">Created in data labs</text>
+    <rect x="680" y="825" width="440" height="70" rx="8" fill="#1b3653" stroke="#497aa4"/>
+    <text x="900" y="853" fill="#f3f7fc" font-size="22" font-weight="700" text-anchor="middle">Database Migration Service</text>
+    <text x="900" y="880" fill="#b5c8df" font-size="18" text-anchor="middle">Migration workflow is later lab work</text>
+    <path d="M1005 825V787" fill="none" stroke="#62d5ac" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#later-arrow)"/>
+    <text x="1018" y="809" fill="#62d5ac" font-size="16">Later</text>
+    <rect x="680" y="928" width="440" height="100" rx="8" fill="#302b20" stroke="#ffbf69" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="900" y="957" fill="#ffe0ac" font-size="21" font-weight="700" text-anchor="middle">Optional compute - disabled by default</text>
+    <text x="900" y="989" fill="#f3f7fc" font-size="22" text-anchor="middle">Bastion &#8594; Windows + Ubuntu VMs</text>
+    <text x="900" y="1015" fill="#b5c8df" font-size="18" text-anchor="middle">Private access; VM secrets in bootstrap Key Vault</text>
+    <text x="680" y="1049" fill="#b5c8df" font-size="18">Application VNet peering enables private SQL access.</text>
+
+    <path d="M600 286V376H305V453" fill="none" stroke="#72c5ff" stroke-width="3" marker-end="url(#access-arrow)"/>
+    <rect x="335" y="350" width="243" height="28" rx="6" fill="#0b1422"/>
+    <text x="345" y="371" fill="#b0dfff" font-size="19">1. HTTPS over Private Link</text>
+    <path d="M480 551H585V505H680" fill="none" stroke="#72c5ff" stroke-width="3" marker-end="url(#access-arrow)"/>
+    <circle cx="585" cy="521" r="15" fill="#0b1422" stroke="#72c5ff"/>
+    <text x="585" y="528" fill="#b0dfff" font-size="20" font-weight="700" text-anchor="middle">2</text>
+    <path d="M480 584H614V627H680" fill="none" stroke="#62d5ac" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#later-arrow)"/>
+    <circle cx="614" cy="606" r="15" fill="#0b1422" stroke="#62d5ac"/>
+    <text x="614" y="613" fill="#62d5ac" font-size="20" font-weight="700" text-anchor="middle">3</text>
+    <path d="M75 261H25V772H615V859H680" fill="none" stroke="#62d5ac" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#later-arrow)"/>
+    <circle cx="615" cy="796" r="15" fill="#0b1422" stroke="#62d5ac"/>
+    <text x="615" y="803" fill="#62d5ac" font-size="20" font-weight="700" text-anchor="middle">4</text>
+
+    <rect x="50" y="810" width="510" height="250" rx="12" fill="#101d2d" stroke="#38516c"/>
+    <text x="75" y="847" fill="#f3f7fc" font-size="24" font-weight="700">Deployment boundaries</text>
+    <text x="75" y="886" fill="#b5c8df" font-size="20">azd up creates the source and target foundation.</text>
+    <text x="75" y="918" fill="#b5c8df" font-size="20">Hooks approve Front Door and import eshop_ai.</text>
+    <text x="75" y="958" fill="#62d5ac" font-size="20">Retail migration, app release, and GitHub/OIDC</text>
+    <text x="75" y="985" fill="#62d5ac" font-size="20">configuration remain separate lab steps.</text>
+    <text x="75" y="1025" fill="#ffe0ac" font-size="19">No source-to-target VNet peering by default.</text>
+
+    <path d="M50 1092H1150" stroke="#38516c"/>
+    <path d="M55 1124H100" stroke="#72c5ff" stroke-width="3" marker-end="url(#access-arrow)"/>
+    <text x="115" y="1131" fill="#b5c8df" font-size="19">Access / service relationship</text>
+    <path d="M470 1124H515" stroke="#62d5ac" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#later-arrow)"/>
+    <text x="530" y="1131" fill="#b5c8df" font-size="19">Later lab work</text>
+    <rect x="840" y="1110" width="38" height="28" rx="4" fill="#302b20" stroke="#ffbf69" stroke-dasharray="6 4"/>
+    <text x="893" y="1131" fill="#b5c8df" font-size="19">Optional resources</text>
+    <text x="55" y="1173" fill="#b0dfff" font-size="20">1. Front Door reaches the internal app environment through its approved Private Link origin.</text>
+    <text x="55" y="1203" fill="#b0dfff" font-size="20">2. The app pulls release images using its managed identity and the AcrPull role.</text>
+    <text x="55" y="1233" fill="#62d5ac" font-size="20">3. The modernized app uses private SQL access after retail migration and runtime database grants.</text>
+    <text x="55" y="1263" fill="#62d5ac" font-size="20">4. Source-to-retail migration requires a supported workflow and connectivity; it is not performed by azd up.</text>
+  </g>
+</svg>

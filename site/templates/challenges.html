@@ -1,0 +1,23 @@
+---
+layout: default
+title: Challenges
+permalink: /challenges/
+nav_order: 3
+has_children: true
+has_toc: false
+---
+<p class="eyebrow">The hands-on journey</p>
+<h1>Eight challenges.<br>One modernization mindset.</h1>
+<p class="intro">Work through a sequence of practical challenges, from discovering the current estate to delivering modern applications and connecting data to AI. For the self-paced bootcamp, deploy and verify your own lab infrastructure first. Follow each challenge's prerequisites; removing day groupings does not remove dependencies.</p>
+<p><a class="btn" href="{{ '/getting-started/' | relative_url }}">Review the prerequisites first</a></p>
+<p><a href="{{ '/getting-started/deployment-quickstart/' | relative_url }}">Deployment Quickstart: set up the lab before Challenge 01</a></p>
+<div class="challenge-grid">
+{% for challenge in site.data.challenges %}
+  <a class="challenge-card" href="{{ challenge.route | relative_url }}">
+    <span class="challenge-number">{{ challenge.nav_order | prepend: '0' }}</span>
+    <strong>{{ challenge.title | split: ': ' | last | escape }}</strong>
+    <span>{{ challenge.summary | escape }}</span>
+    <span class="card-action">Open challenge &rarr;</span>
+  </a>
+{% endfor %}
+</div>

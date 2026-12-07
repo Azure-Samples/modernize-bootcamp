@@ -1,0 +1,93 @@
+pages:
+  - source: README.md
+    title: Home
+    route: /
+    layout: home
+    nav_order: 1
+  - source: labs/README.md
+    title: Getting Started
+    route: /getting-started/
+    nav_order: 2
+    has_children: true
+    has_toc: false
+  - source: infra/bootcamp_deployment/QUICKSTART.md
+    title: Deployment Quickstart
+    route: /getting-started/deployment-quickstart/
+    parent: Getting Started
+    nav_order: 1
+  - source: infra/bootcamp_deployment/README.md
+    title: Deployment reference (optional)
+    route: /getting-started/deploy-infrastructure/
+    parent: Getting Started
+    nav_order: 2
+    has_children: true
+  - source: infra/bootcamp_deployment/infra/DEPLOYMENT.md
+    title: Deployment details and troubleshooting
+    route: /getting-started/deployment-details/
+    parent: Deployment reference (optional)
+    grand_parent: Getting Started
+    nav_order: 1
+  - source: infra/bootcamp_deployment/infra/single-vm/README.md
+    title: Source environment and connections
+    route: /getting-started/source-environment/
+    parent: Deployment reference (optional)
+    grand_parent: Getting Started
+    nav_order: 2
+  - source: labs/day-1/01-assesment/Readme.md
+    title: "01: Assess the application estate"
+    route: /challenges/01-assess/
+    parent: Challenges
+    nav_order: 1
+    summary: Assess Caldova Retail and shape a business case with Azure Migrate.
+  - source: labs/day-1/02-upgrade-dotnet-with-ghcp/Readme.md
+    title: "02: Upgrade .NET with Copilot"
+    route: /challenges/02-upgrade-dotnet/
+    parent: Challenges
+    nav_order: 2
+    summary: Use GitHub Copilot modernization to assess and upgrade the legacy application.
+  - source: labs/day-1/03-modernize-with-ghcp/README.md
+    title: "03: Modernize the app for Azure"
+    route: /challenges/03-modernize-app/
+    parent: Challenges
+    nav_order: 3
+    summary: Evolve the storefront and prepare its application code for Azure services.
+  - source: labs/day-1/04-deploy-to-azure/README.md
+    title: "04: Design the Azure foundation"
+    route: /challenges/04-azure-foundation/
+    parent: Challenges
+    nav_order: 4
+    summary: Plan and validate a secure Azure platform with GitHub Copilot.
+  - source: labs/day-2/05-modernize-data/README.md
+    title: "05: Modernize the data platform"
+    route: /challenges/05-modernize-data/
+    parent: Challenges
+    nav_order: 5
+    summary: Assess SQL Server and migrate the data tier to managed Azure services.
+  - source: labs/day-2/06-deploy-code-with-github-actions/README.md
+    title: "06: Deliver code with GitHub Actions"
+    route: /challenges/06-github-actions/
+    parent: Challenges
+    nav_order: 6
+    summary: Build, validate, and deploy the modernized application through a secure pipeline.
+  - source: labs/day-3/07-modernize-with-cli/README.md
+    title: "07: Assess across repositories"
+    route: /challenges/07-modernization-cli/
+    parent: Challenges
+    nav_order: 7
+    summary: Combine Copilot Chat and the Modernization CLI into a dependency-aware roadmap.
+  - source: labs/day-3/08-AI-powered-database-in-azure/README.md
+    title: "08: Connect the database to AI"
+    route: /challenges/08-ai-database/
+    parent: Challenges
+    nav_order: 8
+    summary: Connect Azure SQL Database to Microsoft Foundry using managed identity.
+  - source: docs/copilot-essentials.md
+    title: Copilot Essentials
+    route: /references/copilot-essentials/
+    parent: References
+    nav_order: 1
+  - source: docs/talking-points.md
+    title: Talking Points
+    route: /references/talking-points/
+    parent: References
+    nav_order: 2

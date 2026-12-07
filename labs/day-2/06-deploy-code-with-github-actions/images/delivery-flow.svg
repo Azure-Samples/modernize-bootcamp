@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1020" viewBox="0 0 900 1020" role="img" aria-labelledby="title description">
+  <title id="title">Challenge 6 delivery flow</title>
+  <desc id="description">Three phases run in order. PR validation: open a pull request, restore, build and test, build the container, then run it and probe /health. Review and merge: human review, then merge to main. Release and verification: GitHub OIDC login, push a SHA-tagged image to Azure Container Registry, resolve its immutable digest, check the runtime identity and required setting names, update the Container App revision, wait for health, then smoke test through Front Door.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L10 5L0 10Z" fill="#72c5ff"/>
+    </marker>
+  </defs>
+  <rect width="900" height="1020" rx="16" fill="#0b1422"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="40" y="46" fill="#f3f7fc" font-size="30" font-weight="700">From pull request to verified release</text>
+
+    <rect x="40" y="75" width="820" height="260" rx="12" fill="#14253a" stroke="#72c5ff" stroke-width="2"/>
+    <text x="65" y="110" fill="#b0dfff" font-size="24" font-weight="700">1. PR validation</text>
+    <path d="M90 148V299" stroke="#72c5ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <g fill="#1b3653" stroke="#497aa4">
+      <rect x="120" y="129" width="710" height="38" rx="8"/>
+      <rect x="120" y="179" width="710" height="38" rx="8"/>
+      <rect x="120" y="229" width="710" height="38" rx="8"/>
+      <rect x="120" y="279" width="710" height="38" rx="8"/>
+    </g>
+    <g fill="#f3f7fc" font-size="21">
+      <text x="140" y="155">Open a pull request</text>
+      <text x="140" y="205">Restore, build, and test</text>
+      <text x="140" y="255">Build the container</text>
+      <text x="140" y="305">Run the container and probe /health</text>
+    </g>
+
+    <path d="M450 335V354" stroke="#72c5ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="40" y="360" width="820" height="160" rx="12" fill="#211d35" stroke="#bda0ff" stroke-width="2"/>
+    <text x="65" y="395" fill="#dfd1ff" font-size="24" font-weight="700">2. Review and merge</text>
+    <path d="M90 433V484" stroke="#72c5ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <g fill="#302845" stroke="#8065ac">
+      <rect x="120" y="414" width="710" height="38" rx="8"/>
+      <rect x="120" y="464" width="710" height="38" rx="8"/>
+    </g>
+    <g fill="#f3f7fc" font-size="21">
+      <text x="140" y="440">Human review</text>
+      <text x="140" y="490">Merge to main</text>
+    </g>
+
+    <path d="M450 520V539" stroke="#72c5ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="40" y="545" width="820" height="410" rx="12" fill="#122b27" stroke="#62d5ac" stroke-width="2"/>
+    <text x="65" y="580" fill="#9ce8cd" font-size="24" font-weight="700">3. Release and verification</text>
+    <path d="M90 618V919" stroke="#72c5ff" stroke-width="3" marker-end="url(#arrow)"/>
+    <g fill="#183c35" stroke="#448a76">
+      <rect x="120" y="599" width="710" height="38" rx="8"/>
+      <rect x="120" y="649" width="710" height="38" rx="8"/>
+      <rect x="120" y="699" width="710" height="38" rx="8"/>
+      <rect x="120" y="749" width="710" height="38" rx="8"/>
+      <rect x="120" y="799" width="710" height="38" rx="8"/>
+      <rect x="120" y="849" width="710" height="38" rx="8"/>
+      <rect x="120" y="899" width="710" height="38" rx="8"/>
+    </g>
+    <g fill="#f3f7fc" font-size="21">
+      <text x="140" y="625">GitHub OIDC login</text>
+      <text x="140" y="675">Push a SHA-tagged image to Azure Container Registry</text>
+      <text x="140" y="725">Resolve the immutable image digest</text>
+      <text x="140" y="775">Check runtime identity and required setting names</text>
+      <text x="140" y="825">Update the Container App revision</text>
+      <text x="140" y="875">Wait for health</text>
+      <text x="140" y="925">Smoke test through Front Door</text>
+    </g>
+    <text x="40" y="992" fill="#b5c8df" font-size="19">Read top to bottom. Failed checks must be resolved before proceeding.</text>
+  </g>
+</svg>

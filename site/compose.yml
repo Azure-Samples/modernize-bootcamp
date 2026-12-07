@@ -1,0 +1,14 @@
+name: modernize-bootcamp-site
+services:
+  site:
+    build: .
+    ports:
+      - "127.0.0.1:${BOOTCAMP_SITE_PORT:-4000}:4000"
+    volumes:
+      - ..:/workspace:ro
+      - ./.generated:/workspace/site/.generated
+      - ./_site:/workspace/site/_site
+      - gems:/usr/local/bundle
+    command: sh -c "(bundle check || bundle install --frozen) && exec bundle exec ruby scripts/preview.rb"
+volumes:
+  gems:

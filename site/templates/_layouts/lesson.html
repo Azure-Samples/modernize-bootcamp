@@ -1,0 +1,18 @@
+---
+layout: default
+---
+{{ content }}
+{% if page.parent == 'Challenges' %}
+<nav class="challenge-pagination" aria-label="Challenge navigation">
+  {% if page.previous %}
+  <a href="{{ page.previous.route | relative_url }}"><span>Previous challenge</span><strong>{{ page.previous.title | escape }}</strong></a>
+  {% else %}
+  <a href="{{ '/getting-started/' | relative_url }}"><span>Before you begin</span><strong>Getting Started</strong></a>
+  {% endif %}
+  {% if page.next %}
+  <a href="{{ page.next.route | relative_url }}"><span>Next challenge</span><strong>{{ page.next.title | escape }}</strong></a>
+  {% else %}
+  <a href="{{ '/challenges/' | relative_url }}"><span>Explore again</span><strong>All Challenges</strong></a>
+  {% endif %}
+</nav>
+{% endif %}

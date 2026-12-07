@@ -1,0 +1,10 @@
+source "https://rubygems.org"
+
+gem "jekyll", "~> 4.4"
+gem "just-the-docs", "~> 0.10"
+gem "kramdown-parser-gfm", "~> 1.1"
+gem "nokogiri", "~> 1.18"
+gem "webrick", "~> 1.9"
+gem "minitest", "~> 5.25"
+
+gem "jekyll-sass-converter", "~> 3.0"

@@ -459,3 +459,10 @@ FodyWeavers.xsd
 
 .fake
 .azure
+
+# Bootcamp website: generated content and local dependencies
+site/.generated/
+site/_site/
+site/.jekyll-cache/
+site/.bundle/
+site/vendor/

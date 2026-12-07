@@ -8,6 +8,8 @@ The bootcamp goes beyond moving existing servers to the cloud. Attendees learn h
 
 The labs use legacy .NET Framework applications and a SQL Server data tier. This legacy architecture is the starting point for a realistic modernization opportunity. The Caldova business scenario provides context for the exercises, while the [**Caldova Retail** repository](https://github.com/Azure-Samples/caldova-retail) provides the application source used in the labs.
 
+For the locally reviewable bootcamp website, see the [website preview and development guide](site/README.md).
+
 ## ![Audience](assets/icons/audience.svg) Who This Is For
 
 The bootcamp is designed primarily for infrastructure and cloud architects who participate in application and data modernization discussions. It is especially relevant to architects who need to connect infrastructure concerns with application architecture, security, operations, data platforms, and software delivery practices.

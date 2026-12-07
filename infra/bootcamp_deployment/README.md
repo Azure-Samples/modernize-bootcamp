@@ -1,11 +1,15 @@
-# Bootcamp Azure deployment
+# Deployment reference (optional)
+
+For the required participant setup, start with the
+[Deployment Quickstart](./QUICKSTART.md). This reference is optional reading
+for participants exploring the architecture, configuration, validation, or
+troubleshooting; it is not an additional deployment checklist.
 
 This folder is a standalone export of the Lab 04 Azure foundation. It supports:
 
 - Azure Developer CLI (`azd`) provisioning
 - direct subscription-scoped Bicep deployment through PowerShell
 - Azure SQL Database Hyperscale
-- optional GitHub Actions OIDC provisioning
 - exact-match Front Door Private Link approval and endpoint verification
 
 The parent `azd up` also deploys the nested Single-VM source environment by
@@ -14,97 +18,48 @@ Modernized application image build and release remain separate concerns.
 
 ## Quickstart: deploy with AZD
 
-Most non-secret settings are supplied automatically; you normally only need a
-**fresh environment name and your Azure subscription ID**. Existing environment
-overrides are preserved. The defaults deploy both the Azure target and the
-Single-VM source environment, including the legacy website and database import.
-Optional target VMs and Bastion stay disabled.
+Follow the [Deployment Quickstart](./QUICKSTART.md) for the required setup.
+
+### 4. Save the source SQL Server connection details
 
 > [!IMPORTANT]
-> **Before you start:** complete the [prerequisites](#prerequisites), including
-> Azure Developer CLI **1.37.3+**, and review the
-> [compatibility and cost warning](#compatibility-and-cost-warning).
-> These resources incur charges. The default SQL-server and source-resource-group
-> temporary policy exclusions require **administrator approval before deployment**;
-> defaults do not grant that approval. Review the
-> [defaults and reusable website packages](#defaults-and-reusable-website-packages)
-> and [SQL provisioning exception](#temporary-provisioning-exception).
+> **Copy the Single-VM connection details when they appear.** The source VM
+> output is printed during `azd up` and can be followed by other target output.
+> Save its `SqlServer`, `Database`, and `SqlLogin` values for connecting to the
+> simulated on-premises SQL Server in the labs. `SqlServer` is the public IP
+> and port in the form `<public-ip>,1433`; `Database` is `eshop`, and the
+> default SQL login is `labdbadmin`. This is not the Azure SQL target.
 
-### 1. Sign in and select a fresh environment
+Use **SQL Server Authentication** and the separate SQL password you entered
+during deployment. The password is **not printed or included in the inventory**;
+save it in an approved password manager, never in the repository or a shared
+document. The Windows login and password are separate. The website URL and
+optional RDP details are also printed when applicable.
 
-Run in PowerShell from a clone of this repository. Use the **nested deployment
-project**, not the repository-root AZD project. Replace the subscription
-placeholder and choose a new environment name if `lab04` already exists.
-
-```powershell
-Set-Location (Join-Path (git rev-parse --show-toplevel) 'infra\bootcamp_deployment')
-az login
-azd auth login
-azd env new lab04
-azd env set AZURE_SUBSCRIPTION_ID '<subscription-id>'
-az account set --subscription '<subscription-id>'
-```
-
-### 2. Review locations, VM capacity and your network
-
-> [!IMPORTANT]
-> **Deployment locations:** target primary, secondary and application resources
-> default to **`centralus`**. The source VM has a separate default of **`westus2`**.
-> Choose regions with the required service availability and quota **before your
-> first deployment**. Setting `AZURE_LOCATION` alone does not relocate resources:
-> it controls deployment metadata; use the `LAB04_*_LOCATION` settings below.
-> Changing settings later is not a supported shortcut for moving existing resources.
-
-Keep the defaults when suitable. To override target locations, set all three
-explicitly before deploying; replace `<target-region>` with an Azure region name.
+If you missed the output, the same computer and checkout retain a secret-free
+inventory. From `infra\bootcamp_deployment`, list the files, choose the one
+for your environment, and open it:
 
 ```powershell
-azd env set LAB04_PRIMARY_LOCATION '<target-region>'
-azd env set LAB04_SECONDARY_LOCATION '<target-region>'
-azd env set LAB04_APPLICATION_LOCATION '<target-region>'
+Get-ChildItem .\infra\single-vm\artifacts\single-vm\*.json |
+  Select-Object Name, LastWriteTime
+Get-Content -LiteralPath '.\infra\single-vm\artifacts\single-vm\<inventory-file>.json'
 ```
 
-> [!WARNING]
-> **VM capacity is regional and subscription-specific.** The enabled source VM
-> defaults to **`Standard_D4s_v5` in `westus2`**. If the selected region cannot
-> allocate it, check regional VM-family quota and choose an available, compatible
-> size or source region. The region must offer the **SQL Server 2016 SP3 Developer**
-> image, and the size must support it. **Quota does not guarantee allocation
-> capacity.** Optional target VMs use a different setting, `LAB04_VM_SIZE`
-> (default `Standard_D2_v5`), and are disabled unless explicitly enabled.
+Replace `<inventory-file>.json` with the selected filename. Check the
+`EnvironmentName` and `ResourceGroupName` fields before using its connection
+values; do not assume the newest file belongs to your environment. If the
+inventory is unavailable, find `app01` in the source resource group in the
+Azure portal and check its public IP under **Networking**; use port `1433`,
+database `eshop`, and your configured SQL login (`labdbadmin` by default).
+For a forgotten password, use your approved password manager or ask an
+authorized administrator about recovering the `sql-admin-password` secret
+from the source Key Vault. Vault access requires appropriate permissions and
+network access; do not disable its protections to retrieve it.
 
-Only override the settings you need; replace these placeholders with verified
-choices. Changing the target VM size does **not** change the source VM.
-
-```powershell
-azd env set LAB04_SOURCE_VM_LOCATION '<source-region>'
-azd env set LAB04_SOURCE_VM_SIZE '<compatible-source-vm-size>'
-# Only relevant if you explicitly enable optional target VMs.
-azd env set LAB04_VM_SIZE '<target-vm-size>'
-```
-
-> [!WARNING]
-> **Company device or VPN? Check before deploying.** VPN/proxy routing can affect
-> sign-in, package downloads, uploads and SQL connectivity. For the default
-> public-access deployment, consider disconnecting the VPN **before starting and
-> throughout deployment, only if company policy permits**. Use an approved,
-> stable network; do not bypass required security controls. Keep an approved VPN
-> connected when it provides required private-network access.
-> HTTPS IP discovery and SQL can use different outbound paths, causing firewall
-> failures. If your public IP changes, rerun provisioning to refresh the managed
-> `/32` rule; see [SQL access troubleshooting](#persistent-deployment-machine-public-sql-access).
-
-### 3. Deploy
-
-```powershell
-azd up
-```
-
-Allow the automatic hooks to finish: they provision the target and source,
-approve and verify the Front Door Private Link connection, and import the
-databases. A successful ARM deployment alone does not mean these steps passed.
-If deployment stops, address the reported error and follow the
-[detailed AZD guidance](#deploy-with-azd) before retrying.
+SQL access is restricted to the configured source IP addresses. See the
+[source connection guidance](./infra/single-vm/README.md#connect-and-verify)
+for SSMS encryption, certificate, and network details.
 
 ## Deployment components
 
@@ -114,56 +69,17 @@ If deployment stops, address the reported error and follow the
 | Primary | Database VNet, Azure Container Registry, Database Migration Service, Azure SQL logical server, and opt-in private Windows/Ubuntu VMs with Bastion |
 | Secondary | Database and application VNets, peering, Log Analytics, internal zone-redundant Container Apps environment, placeholder Container App, and private SQL DNS links |
 | Global | Front Door Premium, endpoint, route, and Private Link origin |
-| Automation | AZD hook, direct-deployment script, optional GitHub OIDC identities/environments/workflow, cleanup script |
+| Automation | AZD hook, direct-deployment script, and cleanup script |
 | Source | Dedicated resource group containing the Single-VM IIS/SQL Server 2016 source environment, enabled by default for parent AZD deployment |
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    Internet((Internet)) --> AFD[Azure Front Door Premium]
-    AFD -->|Private Link| CAE[Internal Container Apps environment]
-    CAE --> APP[Placeholder Container App]
-    APP -->|Managed identity / AcrPull| ACR[Azure Container Registry]
+[![Bootcamp deployment architecture: separate source VM, four Azure target resource groups, Front Door Private Link, Container Apps, registry, SQL databases, managed identities, and optional compute](./assets/deployment-architecture.svg)](./assets/deployment-architecture.svg)
 
-    subgraph Primary["Primary resource group"]
-        BASTION[Optional Azure Bastion]
-        WIN[Optional Windows VM]
-        LINUX[Optional Ubuntu VM]
-        DMS[Database Migration Service]
-        SQLDB[(Azure SQL Database)]
-        AI[(Hyperscale eshop_ai)]
-        RETAIL[(Retail eshop - created by migration labs)]
-        SQLDB --> AI
-        SQLDB -. created later .-> RETAIL
-        ACR
-    end
-
-    subgraph Secondary["Secondary resource group"]
-        CAE
-        APP
-        LAW[Log Analytics]
-    end
-
-    subgraph Bootstrap["Bootstrap resource group"]
-        KV[Key Vault]
-        IDS[Managed identities]
-    end
-
-    subgraph Global["Global resource group"]
-        AFD
-    end
-
-    BASTION --> WIN
-    BASTION --> LINUX
-    WIN --> DMS
-    DMS -. migration redesign required .-> SQLDB
-    CAE --> LAW
-    IDS --> ACR
-    IDS --> APP
-    KV --> WIN
-    KV --> LINUX
-```
+Select the diagram to open it at full size. Solid blue arrows show access/service
+relationships; dashed teal arrows show later lab work, not a completed migration.
+Amber dashed boxes identify optional target compute, disabled by default. The source
+environment has no source-to-target VNet peering by default.
 
 The deployment uses Azure SQL Database Hyperscale. Bicep creates the logical
 server, and post-provision automation creates and populates `eshop_ai` through
@@ -226,8 +142,6 @@ updates.
 | [`infra/Deploy-Lab04.ps1`](./infra/Deploy-Lab04.ps1) | Direct validation, what-if, deployment, Private Link approval, and smoke test |
 | [`infra/DEPLOYMENT.md`](./infra/DEPLOYMENT.md) | Detailed direct-deployment and troubleshooting guide |
 | [`assets/scripts/Invoke-Lab04PostDeployment.ps1`](./assets/scripts/Invoke-Lab04PostDeployment.ps1) | Consolidated AZD post-deployment entry point; runs automatically during `azd up` |
-| [`assets/scripts/Configure-Lab04GitHub.ps1`](./assets/scripts/Configure-Lab04GitHub.ps1) | Optional GitHub OIDC, identities, RBAC, environments, and variables |
-| [`assets/scripts/Initialize-Lab06RepositoryFromResourceGroups.ps1`](./assets/scripts/Initialize-Lab06RepositoryFromResourceGroups.ps1) | Lab 06-only GitHub OIDC setup from separate resource-group deployment records |
 | [`assets/scripts/Test-Lab06ResourceGroupDeploymentValues.ps1`](./assets/scripts/Test-Lab06ResourceGroupDeploymentValues.ps1) | Read-only resource-group deployment discovery and Lab 06 value output |
 | [`assets/scripts/Remove-Lab04Environment.ps1`](./assets/scripts/Remove-Lab04Environment.ps1) | Exact-name resource-group cleanup |
 
@@ -946,6 +860,11 @@ secondary, and application locations. No location configuration is required to
 use those defaults; the pre-provision hook mirrors them into the AZD
 environment before deployment.
 
+The source VM defaults separately to `westus2` and `Standard_D4s_v5`. Its
+region must offer the SQL Server 2016 SP3 Developer image, and its selected
+size must be compatible and available. Optional target VMs have their own
+`LAB04_VM_SIZE` setting and remain disabled by default.
+
 To deploy to different supported regions, set one or more location values
 before running `azd up`:
 
@@ -953,8 +872,16 @@ before running `azd up`:
 azd env set LAB04_PRIMARY_LOCATION centralus
 azd env set LAB04_SECONDARY_LOCATION eastus2
 azd env set LAB04_APPLICATION_LOCATION centralus
+azd env set LAB04_SOURCE_VM_LOCATION '<source-region>'
+azd env set LAB04_SOURCE_VM_SIZE '<compatible-source-vm-size>'
 azd up
 ```
+
+Replace the source placeholders with verified values, or omit those two
+commands to keep the defaults. Choose target regions that support the
+deployment's services. `AZURE_LOCATION` controls deployment metadata, not
+resource locations; changing locations later is not a supported way to move
+existing resources.
 
 The values map to the Bicep `primaryLocation`, `secondaryLocation`, and
 `applicationLocation` parameters, respectively. AZD environment values persist
@@ -1073,109 +1000,8 @@ See the [direct deployment guide](./infra/DEPLOYMENT.md) for location parameters
 Hyperscale configuration, password rules, the optional Entra administrator user
 principal name, reruns, and diagnostics.
 
-## Optional GitHub OIDC
-
-All GitHub setup remains manual and is excluded from `azd up` and the
-consolidated post-deployment runner. In particular, Lab 06 participants still
-configure their own repository as directed by that lab.
-
-First deploy locally with AZD or the direct script. Then run the setup utility
-from a Git repository where the authenticated GitHub account has `ADMIN`
-permission.
-
-Run these commands from the bootcamp deployment directory:
-
-```powershell
-Set-Location (Join-Path (git rev-parse --show-toplevel) 'infra\bootcamp_deployment')
-```
-
-For AZD:
-
-```powershell
-.\assets\scripts\Configure-Lab04GitHub.ps1 `
-  -SubscriptionId '<subscription-id>' `
-  -AzdEnvironment 'lab04' `
-  -Repository 'owner/repository' `
-  -RequiredReviewer '<github-user-login>' `
-  -DeploymentBranch 'main'
-```
-
-For direct Bicep:
-
-```powershell
-.\assets\scripts\Configure-Lab04GitHub.ps1 `
-  -SubscriptionId '<subscription-id>' `
-  -DeploymentName 'lab04-direct-deploy' `
-  -Repository 'owner/repository' `
-  -RequiredReviewer '<github-user-login>' `
-  -DeploymentBranch 'main'
-```
-
-AZD and direct ARM outputs are stored separately. Always use
-`-DeploymentName <EnvironmentName>-deploy` after `Deploy-Lab04.ps1`.
-If the direct deployment used its optional `-DeploymentName` override, pass
-that exact name to `Configure-Lab04GitHub.ps1` instead.
-
-If PowerShell reports that `DeploymentName` is not a recognized parameter,
-confirm that the command resolves to this checkout and exposes the current
-`Arm` parameter set:
-
-```powershell
-$oidcScript = Get-Command .\assets\scripts\Configure-Lab04GitHub.ps1
-$oidcScript.Source
-$oidcScript.ParameterSets |
-  Select-Object Name, @{ Name = 'Parameters'; Expression = { $_.Parameters.Name -join ', ' } }
-```
-
-The `Arm` row must include `DeploymentName`. If it does not, update the
-checkout or remove the stale script copy being invoked; changing the Azure
-deployment name will not fix a PowerShell parameter-binding error.
-
-For a hosted platform deployed through separate resource-group-scope
-deployments, configure only the Lab 06 build and deployment environments with:
-
-```powershell
-.\assets\scripts\Initialize-Lab06RepositoryFromResourceGroups.ps1 `
-  -SubscriptionId '<subscription-id>' `
-  -Repository 'owner/repository' `
-  -RequiredReviewer '<github-user-login>' `
-  -DeploymentBranch 'main'
-```
-
-The script discovers the newest successful deployment in each resource group
-by its output contract rather than its name. It requires consistent `prefix`
-and `suffix` parameters across the selected deployments, validates the existing
-identities, resources, and RBAC, and then configures `lab06` and
-`lab06-deploy`. Use the optional `-BootstrapDeploymentName`,
-`-PrimaryDeploymentName`, `-SecondaryDeploymentName`, or
-`-GlobalDeploymentName` parameters to select a specific historical deployment.
-The script discovers each resource group independently from its
-`rg-caldova-lab04-bootstrap-`, `rg-caldova-lab04-primary-`,
-`rg-caldova-lab04-secondary-`, or `rg-caldova-lab04-global-` prefix. If more
-than one group matches a prefix, pass that role's resource-group override.
-
-Required reviewers are available for public repositories and private
-repositories on GitHub Enterprise. For a private lab repository on GitHub
-Free, Pro, or Team, explicitly opt out of the unsupported manual approval rule:
-
-```powershell
-.\assets\scripts\Initialize-Lab06RepositoryFromResourceGroups.ps1 `
-  -SubscriptionId '<subscription-id>' `
-  -Repository 'owner/repository' `
-  -AllowDeploymentWithoutRequiredReviewer `
-  -DeploymentBranch 'main'
-```
-
-Fallback mode retains the `main` branch restriction, emits a warning, and does
-not create a manual approval gate.
-
-Test the same discovery and print its JSON result without changing Azure
-resources or GitHub:
-
-```powershell
-.\assets\scripts\Test-Lab06ResourceGroupDeploymentValues.ps1 `
-  -SubscriptionId '<subscription-id>'
-```
+GitHub OIDC is not configured by deployment. Set up your repository when you
+reach [Lab 06](../../labs/day-2/06-deploy-code-with-github-actions/README.md).
 
 ## Security posture and lab exceptions
 
@@ -1216,6 +1042,12 @@ security, reliability, cost, operational excellence, and performance guidance.
 
 ## Validation
 
+> [!NOTE]
+> **Optional:** The checks below are not required to complete the deployment.
+> They are available if you want to validate individual templates, scripts,
+> and deployment contracts. They do not replace the automatic checks run by
+> `azd up` or prove that every deployed Azure component is healthy.
+
 Validate automatic provider registration, optional provider scope, read-back
 and permission failures without calling Azure:
 
@@ -1228,12 +1060,6 @@ Build the subscription entry point:
 
 ```powershell
 az bicep build --file .\infra\main.bicep --stdout | Out-Null
-```
-
-Validate the manual GitHub/OIDC setup contracts:
-
-```powershell
-.\tests\Validate-Lab04OidcContracts.ps1
 ```
 
 Validate Front Door approval, Hyperscale application/template configuration,
