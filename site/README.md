@@ -77,6 +77,7 @@ When the local site is approved:
 5. Review the build and deployment logs, then verify the published project URL.
 
 The workflow uses the same locked Ruby dependencies, content preparation, adapter tests, and project-prefix validation as the local build. Deployment uses the `github-pages` environment and can be protected with an approval rule. No custom domain is configured.
+Actions are pinned to full commit SHAs to satisfy repository policy. Update the SHA pins deliberately when updating actions. The workflow packages the Pages tarball directly and uses a pinned upload action because the Pages upload composite action contains a tag-pinned dependency.
 
 ## Troubleshooting and cleanup
 
