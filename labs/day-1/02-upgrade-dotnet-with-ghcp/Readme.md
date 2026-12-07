@@ -83,9 +83,37 @@ Check for any notification near the top banner like shown below. If VS Code open
 
 You are in the right place when the Explorer shows **eShopLiteFx.sln** next to a **src** folder.
 
-**5. Give the app its database password.** The app reads its connection string from **src\eShopLite.StoreFx\connectionStrings.config**. Open that file (navigate under the src folder) and replace the placeholder password with the **W11-Workstation** password from the **Resources** tab of your lab instructions (Pa$$w0rd). Leave the server, database, and user exactly as they are.
+**5. Connect your local app to the source database.** Use the simulated on-premises SQL Server created by the [Deployment Quickstart](https://azure-samples.github.io/modernize-bootcamp/getting-started/deployment-quickstart/).
 
-![Replace the database password in connectionStrings.config](./images/db-password.png)
+1. **Confirm the environment is ready.** If you have not deployed it yet, complete the quickstart first.
+
+2. **Find your source connection details.** Follow [Save your source connection details](https://azure-samples.github.io/modernize-bootcamp/getting-started/deployment-quickstart/#3-save-your-source-connection-details). Use the **Single-VM** values printed during deployment.
+
+   | Detail | Value to use |
+   | --- | --- |
+   | Server (`SqlServer`) | Your source VM's public IP and port: `<public-ip>,1433` |
+   | Database (`Database`) | `eshop` |
+   | SQL login (`SqlLogin`) | `labdbadmin` |
+   | Authentication | SQL Server Authentication |
+   | Password | The **SQL password** you entered during deployment |
+
+   The SQL password is not printed. Keep it in an approved password manager, not in shared notes. If you missed the output, follow the [connection recovery instructions](https://azure-samples.github.io/modernize-bootcamp/getting-started/deploy-infrastructure/#4-save-the-source-sql-server-connection-details) to read the secret-free local inventory. Check its **EnvironmentName** and **ResourceGroupName** before using it. If the inventory is unavailable, find **app01** in your source resource group in the Azure portal and open **Networking** to find its public IP. For a forgotten SQL password, use your password manager or ask an authorized administrator to help recover it from the source Key Vault; do not disable vault protections.
+
+3. **Update the app's local connection string.** In VS Code, expand **src → eShopLite.StoreFx** and open **connectionStrings.config**. Keep the existing connection-string name and provider, but update the connection settings:
+
+   - Set **Data Source** (or **Server**) to your `SqlServer` value, including **,1433**.
+   - Set **Initial Catalog** (or **Database**) to **eshop**.
+   - Set **User ID** and **Password** to your source SQL login and SQL password.
+   - If **Integrated Security** or **Trusted_Connection** is present, remove it or set it to **False** so the app uses SQL Server Authentication.
+   - Use **Encrypt=True**. This isolated lab uses a self-generated SQL certificate, so **TrustServerCertificate=True** may also be needed. That encrypts the connection but does not validate the server's identity against a trusted certificate authority; do not carry this exception into production.
+
+   Replace placeholders with your own values and save the file.
+
+4. **Optional: Verify access from the computer that will run the app.** Follow [Connect and verify](https://azure-samples.github.io/modernize-bootcamp/getting-started/source-environment/#connect-and-verify). In SQL Server Management Studio (SSMS), enter the same server, select **SQL Server Authentication**, enter your SQL login/password, and connect to **eshop**. Request encryption; use **Trust server certificate** only for this isolated lab if required. Confirm you can expand the database and see its tables. You can also open **http://&lt;public-ip&gt;/Home/Products** in a browser to check the deployed source storefront.
+
+   Source SQL access on **TCP 1433** and website access on **TCP 80** are restricted to the configured public IPv4 **/32** addresses. If your workstation or approved VPN uses a different public IP from the deployment machine, have the deployment owner explicitly update the source allowlist using the linked guidance. Do not open access to all IPs or disconnect a required VPN. A timeout usually calls for a network check; a login failure calls for checking the SQL credentials and authentication mode.
+
+You will verify the local app against this database in **Run the App** below.
 
 **6. Set up Copilot Chat pick a model.** Open Copilot Chat by selecting the chat icon in the top menu bar, to the right of the search bar:
 
